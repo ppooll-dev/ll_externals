@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.fastforward" module="ppooll" category="ppooll, Messages">
+
+	<digest>
+		Send a message to the receiver named by its first word
+	</digest>
+
+	<description>
+		Takes the first word of each incoming message as the name of a receiver and sends the rest of the message there, like a message box starting with a semicolon. <i>volume 0.5</i> sends 0.5 to every <o>receive</o> named <i>volume</i>. With <m>prepend</m>, a fixed text is put in front of every receiver name, which also allows numbers as receiver names.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">klaus filip</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">Messages</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="anything">
+			<digest>receiver-name message</digest>
+			<description>
+				The first word names the receiver; the rest is the message sent to it.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="anything">
+			<arglist>
+				<arg name="receiver" optional="0" type="symbol" />
+				<arg name="message" optional="0" type="list" />
+			</arglist>
+			<digest>Send the rest of the message to the named receiver</digest>
+			<description>
+				The first word, with the <m>prepend</m> text in front of it, names the receiver. What follows is sent as:
+				<br />
+				one number: an <m>int</m> or <m>float</m>
+				<br />
+				several values starting with a number: a <m>list</m>
+				<br />
+				a word, with or without more values: a message with that word as its selector, such as <i>set 3</i>
+				<br />
+				If nothing is bound to that name, the message is dropped without an error.
+			</description>
+		</method>
+
+		<method name="list">
+			<arglist>
+				<arg name="receiver-number" optional="0" type="number" />
+				<arg name="message" optional="0" type="list" />
+			</arglist>
+			<digest>Send to a numbered receiver</digest>
+			<description>
+				A list starting with a number uses that number as the receiver name, after the <m>prepend</m> text: with <m>prepend</m> <i>voice_</i>, <i>3 440</i> sends 440 to <i>voice_3</i>. Floats are written the way Max writes them, so 2 as a float names <i>voice_2.</i>. Numbered receivers need <m>prepend</m> to be set; without it an error is posted.
+			</description>
+		</method>
+
+		<method name="prepend">
+			<arglist>
+				<arg name="text" optional="1" type="symbol" />
+			</arglist>
+			<digest>Text put in front of every receiver name</digest>
+			<description>
+				Sets the text added to the front of every receiver name (up to 63 characters). <m>prepend</m> with no argument clears it. This is a message, not an attribute, so it is not saved with the patcher: send it from a <o>loadbang</o> if you need it on load.
+			</description>
+		</method>
+
+		<method name="int">
+			<arglist>
+				<arg name="value" optional="0" type="int" />
+			</arglist>
+			<digest>Ignored</digest>
+			<description>
+				A single number has no message to send and is ignored.
+			</description>
+		</method>
+
+		<method name="float">
+			<arglist>
+				<arg name="value" optional="0" type="float" />
+			</arglist>
+			<digest>Ignored</digest>
+			<description>
+				A single number has no message to send and is ignored.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Notes">
+		<entry name="Receiver names">
+			<description>
+				The full receiver name (<m>prepend</m> text plus first word) is limited to 63 characters.
+			</description>
+		</entry>
+		<entry name="What can receive">
+			<description>
+				Anything that a <o>send</o> of the same name would reach: <o>receive</o> objects, and other objects bound to that name.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="forward" />
+		<seealso name="send" />
+		<seealso name="receive" />
+		<seealso name="route" />
+	</seealsolist>
+
+</c74object>

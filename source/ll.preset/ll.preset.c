@@ -21,7 +21,7 @@
 
     Inlet
       int N               recall slot N (ramps if preset-ramp > 0)
-      float F             interpolate between stored slots (1-based, by order)
+      float F             interpolate between stored slots (1-based, by order; 2. = 2nd stored)
       list P N A          recall P N A (interpolation, no ramp)
       next, prev          next / previous stored slot (ramps; @wrap 1 wraps)
       store N             store slot N
@@ -816,12 +816,40 @@ static void ll_preset_redraw(t_ll_preset *x)
 // value handling (js: normalizeValue / setvalueof)
 // ------------------------------------------------------------------------
 
+// float → position among the stored slots (1-based): 2.5 is halfway between the
+// 2nd and 3rd stored slot. Caller holds the lock.
+static void ll_preset_semantic(t_ll_preset *x, long count, double f, long *prev, long *next, double *amt)
+{
+    double pos = f - 1.0;
+    long i = (long)floor(pos);
+    double a = pos - i;
+    if (i < 0) {
+        *prev = *next = ll_preset_stored_at(x, 0);
+        *amt = 0;
+    } else if (i >= count - 1) {
+        *prev = *next = ll_preset_stored_at(x, count - 1);
+        *amt = 0;
+    } else {
+        *prev = ll_preset_stored_at(x, i);
+        *next = ll_preset_stored_at(x, i + 1);
+        *amt = a;
+    }
+}
+
+// n == 3: prev next amt
+// n == 1: whole number → slot number, otherwise position among stored slots
+// n == 2: always position among stored slots (the float message: 2.0 is the 2nd stored slot)
 // caller holds the lock
 static char ll_preset_normalize(t_ll_preset *x, long n, double v0, double v1, double v2,
                                 long *prev, long *next, double *amt)
 {
     long count = ll_preset_stored_count(x);
     if (!count) return 0;
+
+    if (n == 2) {
+        ll_preset_semantic(x, count, v0, prev, next, amt);
+        return 1;
+    }
 
     if (n >= 3) {
         double a = v2;
@@ -845,20 +873,7 @@ static char ll_preset_normalize(t_ll_preset *x, long n, double v0, double v1, do
             return 1;
         } else {
             // float → semantic interpolation over stored slots (1-based)
-            double pos = f - 1.0;
-            long i = (long)floor(pos);
-            double a = pos - i;
-            if (i < 0) {
-                *prev = *next = ll_preset_stored_at(x, 0);
-                *amt = 0;
-            } else if (i >= count - 1) {
-                *prev = *next = ll_preset_stored_at(x, count - 1);
-                *amt = 0;
-            } else {
-                *prev = ll_preset_stored_at(x, i);
-                *next = ll_preset_stored_at(x, i + 1);
-                *amt = a;
-            }
+            ll_preset_semantic(x, count, f, prev, next, amt);
             return 1;
         }
     }
@@ -972,6 +987,13 @@ t_max_err ll_preset_setvalueof(t_ll_preset *x, long ac, t_atom *av)
 {
     if (ac >= 3 && ll_preset_is_number(av) && ll_preset_is_number(av + 1))
         ll_preset_apply(x, 3, atom_getfloat(av), atom_getfloat(av + 1), atom_getfloat(av + 2));
+    else if (ac == 2 && ll_preset_is_number(av) && ll_preset_is_number(av + 1)) {
+        // what getvalueof stores while interpolating: [a b] → prev next amt
+        long prev, next;
+        double amt;
+        if (ll_preset_interp_state(1, atom_getfloat(av), atom_getfloat(av + 1), &prev, &next, &amt))
+            ll_preset_apply(x, 3, prev, next, amt);
+    }
     else if (ac == 1 && ll_preset_is_number(av))
         ll_preset_apply(x, 1, atom_getfloat(av), 0, 0);
     return MAX_ERR_NONE;
@@ -1134,13 +1156,22 @@ void ll_preset_copy(t_ll_preset *x, long src, long dst)
 
 void ll_preset_int(t_ll_preset *x, long n)
 {
-    ll_preset_recall_slot(x, n);
+    long slot;
+
+    // an empty slot recalls the nearest stored one; resolve it here so a ramp
+    // goes there too (not toward the empty slot)
+    LL_LOCK(x);
+    slot = ll_preset_is_stored(x, n) ? n : ll_preset_stored_at(x, ll_preset_find_stored_index(x, n));
+    LL_UNLOCK(x);
+    if (slot < 1) return; // nothing stored
+
+    ll_preset_recall_slot(x, slot);
 }
 
 void ll_preset_float(t_ll_preset *x, double f)
 {
     ll_preset_stop_ramp(x);
-    ll_preset_apply(x, 1, f, 0, 0);
+    ll_preset_apply(x, 2, f, 0, 0); // by order, also for whole numbers (2. = 2nd stored slot)
     ll_preset_notifyclients(x);
 }
 
@@ -1158,7 +1189,7 @@ void ll_preset_list(t_ll_preset *x, t_symbol *s, long ac, t_atom *av)
 
 void ll_preset_anything(t_ll_preset *x, t_symbol *s, long ac, t_atom *av)
 {
-    if (ac == 1) {
+    if (ac == 1 && ll_preset_is_number(av)) {
         ll_preset_int(x, atom_getlong(av));
         return;
     }

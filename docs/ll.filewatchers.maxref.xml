@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.filewatchers" module="ppooll" category="ppooll, Files">
+
+	<digest>
+		Watch many files or folders for changes
+	</digest>
+
+	<description>
+		Watches a list of files or folders on disk and reports which one changed, by its position in the list, together with the full path of the changed file. Like <o>filewatcher</o>, but for many paths at once.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">joe steccato</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">Files</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="anything">
+			<digest>Paths to watch, on/off</digest>
+			<description>
+				<m>watch</m> or <m>append</m> paths, <m>clear</m> them, and turn watching on and off with 1/0 or <at>enabled</at>.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="list">
+			<digest>index path, or bang</digest>
+			<description>
+				When something changes: the index of the watched path (counting from 0) and the full path of the changed file. With <at>bangonly</at> on, just a bang.
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="watch">
+			<arglist>
+				<arg name="paths" optional="0" type="list" />
+			</arglist>
+			<digest>Watch these paths</digest>
+			<description>
+				Replaces the watched paths with these. Each path can be a full path to a file or folder, or a file name in the Max search path. Paths with spaces must be quoted. A path that is not found posts an error but keeps its place, so the indexes always match the order you gave.
+			</description>
+		</method>
+
+		<method name="list">
+			<arglist>
+				<arg name="paths" optional="0" type="list" />
+			</arglist>
+			<digest>Same as watch</digest>
+			<description>
+				Same as <m>watch</m>.
+			</description>
+		</method>
+
+		<method name="anything">
+			<arglist>
+				<arg name="paths" optional="0" type="list" />
+			</arglist>
+			<digest>Paths without a message name</digest>
+			<description>
+				A message that is just paths, such as <i>/Users/me/a.txt /Users/me/b.txt</i> in a message box, is treated as <m>watch</m>.
+			</description>
+		</method>
+
+		<method name="symbol">
+			<arglist>
+				<arg name="path" optional="0" type="symbol" />
+			</arglist>
+			<digest>Watch one path</digest>
+			<description>
+				Watches just this path, replacing the others. Useful with the output of <o>absolutepath</o> or <o>opendialog</o>.
+			</description>
+		</method>
+
+		<method name="append">
+			<arglist>
+				<arg name="path" optional="0" type="symbol" />
+			</arglist>
+			<digest>Add one path</digest>
+			<description>
+				Adds one path at the end of the list, keeping the others.
+			</description>
+		</method>
+
+		<method name="clear">
+			<arglist />
+			<digest>Stop watching all paths</digest>
+			<description>
+				Removes all watched paths.
+			</description>
+		</method>
+
+		<method name="int">
+			<arglist>
+				<arg name="on/off" optional="0" type="int" />
+			</arglist>
+			<digest>Turn watching on or off</digest>
+			<description>
+				Non-zero turns watching on, 0 turns it off. Same as <at>enabled</at>.
+			</description>
+		</method>
+
+		<method name="bang">
+			<arglist />
+			<digest>Toggle watching</digest>
+			<description>
+				Turns watching on if it is off, and off if it is on.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="enabled" get="1" set="1" type="char" size="1">
+			<digest>Watching on/off</digest>
+			<description>
+				When on, changes are reported. Off by default, so turn it on (with <at>enabled</at>, 1 or bang) to start watching.
+			</description>
+			<attributelist>
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Enable" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bangonly" get="1" set="1" type="char" size="1">
+			<digest>Output only a bang</digest>
+			<description>
+				When on, any change sends a bang instead of the index and path.
+			</description>
+			<attributelist>
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Output Bang Only" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Notes">
+		<entry name="Indexes">
+			<description>
+				The index is the position in the list you gave, counting from 0, including paths that were not found.
+			</description>
+		</entry>
+		<entry name="Files and folders">
+			<description>
+				A file is watched on its own. A folder reports a change to anything inside it, with the index of the folder and the path Max reports for the change.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="filewatcher" />
+		<seealso name="folder" />
+		<seealso name="absolutepath" />
+	</seealsolist>
+
+</c74object>

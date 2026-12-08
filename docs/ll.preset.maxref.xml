@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.preset" module="ppooll" category="ppooll, U/I, Presets">
+
+	<digest>
+		Preset grid for pattrstorage, with ramps and interpolation
+	</digest>
+
+	<description>
+		A grid of squares for storing and recalling presets of a <o>pattrstorage</o> named <i>pat</i> in the same patcher. Click to store or recall, drag across slots, ramp between presets over a set time, or scrub smoothly through all stored presets. Recalls, interpolation and ramps run in the scheduler thread. Inside a ppooll act it also shows which parameters changed since the last recall or store, and its right-click menu lists the act's preset files and parameters.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">klaus filip, joe steccato</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">Presets</metadata>
+		<metadata name="tag">U/I</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="anything">
+			<digest>Recall, store, slot list from pattrstorage</digest>
+			<description>
+				int recalls a slot, float interpolates by order, <m>store</m> stores. Connect the outlet of <o>pattrstorage</o> here so <m>slotlist</m> keeps the grid up to date.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="anything">
+			<digest>To pattrstorage: store, delete, copy, getslotlist; current slot on bang</digest>
+			<description>
+				Connect to the inlet of <o>pattrstorage</o>. Sends <m>store</m> <i>N</i>, <m>delete</m> <i>N</i>, <m>copy</m> <i>A B</i> and <m>getslotlist</m> as the grid changes, and the current slot number on <m>bang</m>.
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="int">
+			<arglist>
+				<arg name="slot" optional="0" type="int" />
+			</arglist>
+			<digest>Recall a slot</digest>
+			<description>
+				Recalls this slot. If it is empty, the nearest stored slot is recalled instead. If the object named <i>preset-ramp</i> holds a time above 0 ms, the recall ramps there over that time.
+			</description>
+		</method>
+
+		<method name="float">
+			<arglist>
+				<arg name="position" optional="0" type="float" />
+			</arglist>
+			<digest>Interpolate between stored slots by order</digest>
+			<description>
+				Moves smoothly through the stored slots in order, counting from 1, whatever their slot numbers: 1. is the first stored slot, 2. the second, and 2.5 is halfway between them. Values outside the range stay at the first or last stored slot. No ramp.
+			</description>
+		</method>
+
+		<method name="list">
+			<arglist>
+				<arg name="slot-a" optional="0" type="int" />
+				<arg name="slot-b" optional="0" type="int" />
+				<arg name="amount" optional="0" type="float" />
+			</arglist>
+			<digest>Interpolate between two slots</digest>
+			<description>
+				Interpolates between slot <i>a</i> and slot <i>b</i>; <i>amount</i> 0 is <i>a</i> and 1 is <i>b</i>. No ramp. A one-item list works like <m>int</m> or <m>float</m>.
+			</description>
+		</method>
+
+		<method name="bang">
+			<arglist />
+			<digest>Output the current slot</digest>
+			<description>
+				Redraws and outputs the current slot number (0 while interpolating).
+			</description>
+		</method>
+
+		<method name="next">
+			<arglist />
+			<digest>Next stored slot</digest>
+			<description>
+				Recalls the next stored slot (with the ramp). At the end it stays, or goes back to the first if <at>wrap</at> is on.
+			</description>
+		</method>
+
+		<method name="prev">
+			<arglist />
+			<digest>Previous stored slot</digest>
+			<description>
+				Recalls the previous stored slot (with the ramp). At the start it stays, or goes to the last if <at>wrap</at> is on.
+			</description>
+		</method>
+
+		<method name="store">
+			<arglist>
+				<arg name="slot" optional="0" type="int" />
+			</arglist>
+			<digest>Store a slot</digest>
+			<description>
+				Stores the current state in this slot. Before storing, the object named <i>prepare_dump</i> is banged, if there is one, so it can update its stored values.
+			</description>
+		</method>
+
+		<method name="copy">
+			<arglist>
+				<arg name="source" optional="0" type="int" />
+				<arg name="destination" optional="0" type="int" />
+			</arglist>
+			<digest>Copy a stored slot</digest>
+			<description>
+				Copies a stored slot to another slot.
+			</description>
+		</method>
+
+		<method name="slotlist">
+			<arglist>
+				<arg name="slots" optional="0" type="list" />
+			</arglist>
+			<digest>Stored slots from pattrstorage</digest>
+			<description>
+				The list of stored slots, as sent by <o>pattrstorage</o> after <m>getslotlist</m>. Sets which squares are shown as stored.
+			</description>
+		</method>
+
+		<method name="read">
+			<arglist>
+				<arg name="anything" optional="1" type="list" />
+			</arglist>
+			<digest>Ask pattrstorage for its slots</digest>
+			<description>
+				Sends <m>getslotlist</m> out, for example after <o>pattrstorage</o> has read a file.
+			</description>
+		</method>
+
+		<method name="clear">
+			<arglist />
+			<digest>Show all slots as empty</digest>
+			<description>
+				Clears the grid display. It does not delete anything from <o>pattrstorage</o>.
+			</description>
+		</method>
+
+		<method name="refresh">
+			<arglist />
+			<digest>Find pat, preset-ramp and prepare_dump again</digest>
+			<description>
+				Looks up the named objects in the patcher again, for example after replacing one.
+			</description>
+		</method>
+
+		<method name="text">
+			<arglist>
+				<arg name="labels" optional="0" type="list" />
+			</arglist>
+			<digest>Labels on the squares</digest>
+			<description>
+				One label per square, in order, drawn over the squares in the background color. Labels can run past the right edge of their square.
+			</description>
+		</method>
+
+		<method name="set_TEXT_data">
+			<arglist>
+				<arg name="dictionary-name" optional="0" type="symbol" />
+			</arglist>
+			<digest>Labels from a dictionary</digest>
+			<description>
+				Reads the <i>text</i> array and, if present, <i>fontsize</i> from the named <o>dict</o>.
+			</description>
+		</method>
+
+		<method name="fontsize">
+			<arglist>
+				<arg name="size" optional="0" type="float" />
+			</arglist>
+			<digest>Label font size</digest>
+			<description>
+				Font size of the labels (default 12).
+			</description>
+		</method>
+
+		<method name="scrubRate">
+			<arglist>
+				<arg name="rate" optional="0" type="float" />
+			</arglist>
+			<digest>Scrub speed</digest>
+			<description>
+				How fast option-dragging moves through the stored slots: this many slots per 100 pixels of mouse movement (default 2).
+			</description>
+		</method>
+
+		<method name="q_size">
+			<arglist>
+				<arg name="size" optional="0" type="int" />
+			</arglist>
+			<digest>Same as boxsize</digest>
+			<description>
+				Sets <at>boxsize</at>.
+			</description>
+		</method>
+
+		<method name="actname">
+			<arglist>
+				<arg name="name" optional="0" type="symbol" />
+			</arglist>
+			<digest>Name of the act</digest>
+			<description>
+				Sets the act name, looks up the named objects again and asks for the slot list. Normally taken from the object named <i>pattrmarker</i> when the patcher loads.
+			</description>
+		</method>
+
+		<method name="about">
+			<arglist />
+			<digest>Post the version</digest>
+			<description>
+				Posts the version number to the Max console.
+			</description>
+		</method>
+
+		<method name="changed">
+			<arglist>
+				<arg name="parameter" optional="0" type="symbol" />
+				<arg name="value" optional="1" type="list" />
+			</arglist>
+			<digest>A parameter moved (from the act)</digest>
+			<description>
+				Sent by the act when a parameter changes. If it is one that presets include, the current slot is marked as changed. Changes caused by <o>ll.preset</o>'s own recalls, ramps and stores, and parameters listed with <m>ignore</m>, are not counted.
+			</description>
+		</method>
+
+		<method name="clean">
+			<arglist>
+				<arg name="file" optional="1" type="symbol" />
+			</arglist>
+			<digest>Clear the change marks (from the act)</digest>
+			<description>
+				<m>clean</m>: a preset file was loaded or cleared; all change marks are removed. <m>clean file</m>: the file was written; the slot marks are removed but the current slot keeps its mark.
+			</description>
+		</method>
+
+		<method name="clients">
+			<arglist>
+				<arg name="name-and-state" optional="0" type="list" />
+			</arglist>
+			<digest>The act's parameters (from the act)</digest>
+			<description>
+				Pairs of parameter name and 0/1: whether each parameter is included in the presets. Only included ones count as changes, and the right-click menu lists them.
+			</description>
+		</method>
+
+		<method name="activestore">
+			<arglist>
+				<arg name="on/off" optional="0" type="int" />
+			</arglist>
+			<digest>Per-slot parameter sets (from the act)</digest>
+			<description>
+				When on, each slot keeps its own set of included parameters, which the act applies before the slot is recalled.
+			</description>
+		</method>
+
+		<method name="ignore">
+			<arglist>
+				<arg name="names" optional="0" type="list" />
+			</arglist>
+			<digest>Parameters that never count as changes</digest>
+			<description>
+				Replaces the list of parameters that never mark the slot as changed. A name also covers everything inside it (<i>x</i> covers <i>x::y</i>). The default is <i>act ll.blues presets preset-ramp</i>.
+			</description>
+		</method>
+
+		<method name="write">
+			<arglist>
+				<arg name="anything" optional="1" type="list" />
+			</arglist>
+			<digest>Ignored</digest>
+			<description>
+				Accepted and ignored, for compatibility with the earlier JavaScript version. Also <m>recall</m>, <m>ramp</m> and <m>splitarg</m>.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="boxsize" get="1" set="1" type="long" size="1">
+			<digest>Square size</digest>
+			<description>
+				Size of each square in pixels (at least 2). The number of slots is however many squares fit in the object.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llpreset" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Square Size" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="12" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="wrap" get="1" set="1" type="char" size="1">
+			<digest>Wrap next / prev</digest>
+			<description>
+				When on, <m>next</m> after the last stored slot goes to the first, and <m>prev</m> before the first goes to the last.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llpreset" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Wrap next / prev" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="vbrgb" get="1" set="1" type="float" size="4">
+			<digest>Background</digest>
+			<description>Background color, also used for labels, change marks and hover icons.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Background" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="vfrgb" get="1" set="1" type="float" size="4">
+			<digest>Empty square</digest>
+			<description>Color of empty squares.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Square Fill" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="vrgb3" get="1" set="1" type="float" size="4">
+			<digest>Stored square</digest>
+			<description>Color of stored squares.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Stored Slot" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="vrgb2" get="1" set="1" type="float" size="4">
+			<digest>Current square</digest>
+			<description>Color of the current slot, and of the fill that moves between two slots while interpolating.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Current Slot" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Mouse">
+		<entry name="Click">
+			<description>
+				On an empty square: stores the current state there. On a stored square: recalls it (with the ramp).
+			</description>
+		</entry>
+		<entry name="Shift-click">
+			<description>
+				Stores again over a stored square.
+			</description>
+		</entry>
+		<entry name="Command-click (Control-click on Windows)">
+			<description>
+				Deletes the slot.
+			</description>
+		</entry>
+		<entry name="Drag">
+			<description>
+				Recalls each stored square the mouse passes over, without a ramp.
+			</description>
+		</entry>
+		<entry name="Option-drag (Alt-drag)">
+			<description>
+				Scrubs smoothly through all stored slots in order, interpolating between them. The drag is endless, so you can keep moving past the edge of the screen. See <m>scrubRate</m>.
+			</description>
+		</entry>
+		<entry name="Right-click (Control-click on macOS)">
+			<description>
+				Menu for the slot under the mouse: recall, recall without ramp, store, copy, paste, delete, next and previous. Inside an act it also lists the parameters (check or uncheck to include them in presets) and the act's preset files, with write, TEXT and clear!.
+			</description>
+		</entry>
+	</misc>
+
+	<misc name="Drawing">
+		<entry name="Colors">
+			<description>
+				Empty, stored and current slots use <at>vfrgb</at>, <at>vrgb3</at> and <at>vrgb2</at>. While interpolating, the current color drains from one square and fills the other.
+			</description>
+		</entry>
+		<entry name="Dot (top right)">
+			<description>
+				Parameters have changed since the current slot was recalled or stored.
+			</description>
+		</entry>
+		<entry name="Corner (bottom right)">
+			<description>
+				The slot was stored, copied or deleted since the preset file was loaded or written.
+			</description>
+		</entry>
+	</misc>
+
+	<misc name="Objects it looks for">
+		<entry name="pat (required)">
+			<description>
+				The <o>pattrstorage</o> it stores to and recalls from, found by scripting name in the same patcher.
+			</description>
+		</entry>
+		<entry name="preset-ramp">
+			<description>
+				Any object whose value is the ramp time in ms, for example a number box. 0 or missing: no ramp.
+			</description>
+		</entry>
+		<entry name="prepare_dump">
+			<description>
+				Banged before every store, so objects that keep their state elsewhere can update it first.
+			</description>
+		</entry>
+		<entry name="plugin_state, param_select">
+			<description>
+				Parameters that cannot be interpolated. They are turned off in <o>pattrstorage</o> during ramps and scrubs, and back on for a full recall.
+			</description>
+		</entry>
+		<entry name="pattrmarker">
+			<description>
+				Its name becomes the act name.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="pattrstorage" />
+		<seealso name="preset" />
+		<seealso name="pattr" />
+	</seealsolist>
+
+</c74object>

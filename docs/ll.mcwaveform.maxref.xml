@@ -1,0 +1,571 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.mcwaveform" module="ppooll" category="ppooll, Audio, U/I">
+
+	<digest>
+		Multichannel waveform display and selection editor
+	</digest>
+
+	<description>
+		Displays the waveform of a <o>buffer~</o> or of a sound file on disk, with one lane per channel. Click and drag to select, loop or scroll and zoom. The display range and selection are reported in milliseconds as an <m>mslist</m> message. Up to six number boxes can be linked by scripting name, so they show and edit the selection start, length and end without patch cords.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">klaus filip, joe steccato</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">Audio</metadata>
+		<metadata name="tag">U/I</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="list">
+			<digest>Messages, display and selection lists</digest>
+			<description>
+				Messages to load a buffer~ or file, set the display range and selection, and change attributes.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="list">
+			<digest>mslist: start, length, selstart, selend</digest>
+			<description>
+				<m>mslist</m> followed by display start, display length, selection start and selection end (all in ms), whenever the display or selection changes. Also <m>sf</m> (file info) after a file is read, and <m>mspos</m> in draw mode.
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="bang">
+			<arglist />
+			<digest>Output the current display and selection</digest>
+			<description>
+				Checks the display range and selection against the loaded length, redraws, and outputs <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="list">
+			<arglist>
+				<arg name="display-start" optional="0" type="float" />
+				<arg name="display-length" optional="0" type="float" />
+				<arg name="selection-start" optional="0" type="float" />
+				<arg name="selection-end" optional="0" type="float" />
+			</arglist>
+			<digest>Set display and selection, then output</digest>
+			<description>
+				Four values in ms: display start, display length, selection start, selection end. The values are clamped to the loaded length and the result is output as <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="setlist">
+			<arglist>
+				<arg name="display-start" optional="0" type="float" />
+				<arg name="display-length" optional="0" type="float" />
+				<arg name="selection-start" optional="0" type="float" />
+				<arg name="selection-end" optional="0" type="float" />
+			</arglist>
+			<digest>Set display and selection without output</digest>
+			<description>
+				Same as <m>list</m>, but nothing is output. Linked number boxes are still updated.
+			</description>
+		</method>
+
+		<method name="set">
+			<arglist>
+				<arg name="buffer-name" optional="0" type="symbol" />
+			</arglist>
+			<digest>Display a buffer~</digest>
+			<description>
+				Displays the named <o>buffer~</o>. The display is reset to the whole buffer. The waveform redraws when the buffer~ is changed (at most every <at>reread_rate</at> ms).
+			</description>
+		</method>
+
+		<method name="read">
+			<arglist>
+				<arg name="filename" optional="1" type="symbol" />
+			</arglist>
+			<digest>Display a sound file</digest>
+			<description>
+				Displays a sound file from disk without loading it all into memory; only the parts needed for drawing are read. With no argument, an open dialog appears. Outputs <m>sf</m> with the file's path, channel count, sample rate and length in ms. Dropping an audio file on the object does the same, if <at>allowdrag</at> is on.
+			</description>
+		</method>
+
+		<method name="sf">
+			<arglist>
+				<arg name="path" optional="0" type="symbol" />
+				<arg name="channels" optional="0" type="int" />
+				<arg name="samplerate" optional="0" type="int" />
+				<arg name="length-ms" optional="0" type="float" />
+			</arglist>
+			<digest>Display a sound file with known info</digest>
+			<description>
+				Like <m>read</m>, but takes the file information as arguments instead of reading it from the file header (for example from <o>sfinfo~</o>). The sample rate must be an int and the length a float.
+			</description>
+		</method>
+
+		<method name="start">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Set display start</digest>
+			<description>
+				Sets where the display begins, in ms. Outputs <m>mslist</m> unless <at>setonly</at> is on.
+			</description>
+		</method>
+
+		<method name="length">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Set display length</digest>
+			<description>
+				Sets how much is displayed, in ms (at least 20 samples). Outputs <m>mslist</m> unless <at>setonly</at> is on.
+			</description>
+		</method>
+
+		<method name="selstart">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Set selection start</digest>
+			<description>
+				Sets the selection start in ms. With <at>selectkeep</at> set to <i>length</i>, the end moves too so the length stays the same. The value is kept between 0 and the selection end (or, keeping length, between 0 and total length minus selection length). Outputs <m>mslist</m> unless <at>setonly</at> is on.
+			</description>
+		</method>
+
+		<method name="selend">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Set selection end</digest>
+			<description>
+				Sets the selection end in ms. With <at>selectkeep</at> set to <i>length</i>, the start moves too. The value is kept between the selection start (or, keeping length, the selection length) and the total length. Outputs <m>mslist</m> unless <at>setonly</at> is on.
+			</description>
+		</method>
+
+		<method name="setlength">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Set selection length</digest>
+			<description>
+				Moves the selection end so the selection is this long, from 0 up to the total length minus the selection start. Outputs <m>mslist</m> unless <at>setonly</at> is on.
+			</description>
+		</method>
+
+		<method name="zoom2sel">
+			<arglist />
+			<digest>Zoom to the selection</digest>
+			<description>
+				Sets the display to the current selection and outputs <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="sel_disp">
+			<arglist />
+			<digest>Select what is displayed</digest>
+			<description>
+				Sets the selection to the displayed range and outputs <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="sel_all">
+			<arglist />
+			<digest>Display and select everything</digest>
+			<description>
+				Shows the whole buffer or file and selects all of it, then outputs <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="full">
+			<arglist />
+			<digest>Display everything</digest>
+			<description>
+				Shows the whole buffer or file without changing the selection, then outputs <m>mslist</m>.
+			</description>
+		</method>
+
+		<method name="line">
+			<arglist>
+				<arg name="ms" optional="0" type="float" />
+			</arglist>
+			<digest>Draw a position line</digest>
+			<description>
+				Draws a vertical line at this position in ms, for example a playback position. A negative value hides the line.
+			</description>
+		</method>
+
+		<method name="reread">
+			<arglist />
+			<digest>Redraw the waveform</digest>
+			<description>
+				Reads the waveform again and redraws it. Nothing is output.
+			</description>
+		</method>
+
+		<method name="mode">
+			<arglist>
+				<arg name="mode" optional="0" type="atom" />
+			</arglist>
+			<digest>Set the click mode (legacy)</digest>
+			<description>
+				Same as the <at>setmode</at> attribute, for compatibility with <o>waveform~</o>. Accepts a number or <i>none</i>, <i>select</i>, <i>loop</i>, <i>move</i>.
+			</description>
+		</method>
+
+		<method name="resync">
+			<arglist />
+			<digest>Look up linked number boxes again</digest>
+			<description>
+				Finds the number boxes named in the sync attributes again. Use it after renaming or re-creating a linked box. This also happens automatically when the patcher loads.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="vzoom" get="1" set="1" type="float" size="1">
+			<digest>Vertical zoom</digest>
+			<description>
+				Scales the drawn amplitude. 1 shows full scale, values above 1 make the waveform taller and values below 1 make it smaller. Each channel stays inside its own lane.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Appearance" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Vertical Zoom" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="setmode" get="1" set="1" type="char" size="1">
+			<digest>Click mode</digest>
+			<description>
+				What clicking and dragging does.
+				<br />
+				0 = none: mouse does nothing
+				<br />
+				1 = select: click and drag to select; shift-click moves the nearer edge of the selection
+				<br />
+				2 = loop: click to center the selection on that point; drag sideways to move it, drag up to widen it and down to narrow it
+				<br />
+				3 = move: drag sideways to scroll the display, drag up to zoom in and down to zoom out
+				<br />
+				Holding shift while dragging ignores vertical movement.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Click Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="4">
+					<enumlist>
+						<enum name="none"><digest>Mouse does nothing</digest></enum>
+						<enum name="select"><digest>Click and drag to select</digest></enum>
+						<enum name="loop"><digest>Move and resize the selection</digest></enum>
+						<enum name="move"><digest>Scroll and zoom the display</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="modifiers" get="1" set="1" type="char" size="1">
+			<digest>Modifier keys change the click mode</digest>
+			<description>
+				When on, holding modifier key 1 switches to <at>mod1mode</at> and modifier key 2 switches to <at>mod2mode</at>. Modifier 1 is Command on macOS and Control on Windows; modifier 2 is Control on macOS and Alt on Windows.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Modifiers Change Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="mod1mode" get="1" set="1" type="char" size="1">
+			<digest>Click mode with modifier 1</digest>
+			<description>
+				Click mode used while modifier 1 is held (when <at>modifiers</at> is on): 0 = default (no change), 1 = select, 2 = loop, 3 = move.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Modifier 1 Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="3" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="mod2mode" get="1" set="1" type="char" size="1">
+			<digest>Click mode with modifier 2</digest>
+			<description>
+				Click mode used while modifier 2 is held (when <at>modifiers</at> is on): 0 = default (no change), 1 = select, 2 = loop, 3 = move.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Modifier 2 Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="2" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="allowdrag" get="1" set="1" type="char" size="1">
+			<digest>Allow drag and drop</digest>
+			<description>
+				When on, an audio file dropped on the object is displayed as with <m>read</m>.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Allow Drag &amp; Drop" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="setonly" get="1" set="1" type="char" size="1">
+			<digest>Set without output</digest>
+			<description>
+				When on, the <m>start</m>, <m>length</m>, <m>selstart</m>, <m>selend</m> and <m>setlength</m> messages change the object without outputting <m>mslist</m>. Linked number boxes are still updated.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Set Only Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="selectkeep" get="1" set="1" type="char" size="1">
+			<digest>What selstart and selend keep</digest>
+			<description>
+				0 = start/end: <m>selstart</m> and <m>selend</m> move only that edge.
+				<br />
+				1 = length: <m>selstart</m> and <m>selend</m> move the whole selection, keeping its length.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Selection Keep Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="2">
+					<enumlist>
+						<enum name="start/end"><digest>Move only the edge that was set</digest></enum>
+						<enum name="length"><digest>Move the whole selection</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="reread_rate" get="1" set="1" type="float" size="1">
+			<digest>Buffer redraw rate (ms)</digest>
+			<description>
+				Shortest time between redraws when the displayed <o>buffer~</o> keeps changing, for example while recording into it. 1 to 2000 ms.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Re-read rate (ms)" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="500" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="chans" get="1" set="1" type="long" size="1">
+			<digest>Number of channels shown</digest>
+			<description>
+				How many channels to draw, starting at <at>chanoffset</at>. 0 shows all channels. Values above what is loaded are limited when drawing, so the setting is kept when a file with fewer channels is loaded. As a message, <m>chans all</m> shows all channels and <m>chans</m> <i>count offset</i> sets both values. At most 30 channels are drawn.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Channels" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="chanoffset" get="1" set="1" type="long" size="1">
+			<digest>First channel shown</digest>
+			<description>
+				Index of the first channel to draw, counting from 0.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Channel Offset" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="start_ms_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection start (ms)</digest>
+			<description>
+				Scripting name of a number box (<o>ll.number</o>, <o>flonum</o> or <o>number</o>) in the same patcher that shows and sets the selection start in ms. See <i>Linked number boxes</i> below.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (ms)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel Start Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="length_ms_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection length (ms)</digest>
+			<description>
+				Scripting name of a number box in the same patcher that shows and sets the selection length in ms. Changing it moves the selection end.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (ms)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel Length Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="end_ms_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection end (ms)</digest>
+			<description>
+				Scripting name of a number box in the same patcher that shows and sets the selection end in ms.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (ms)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel End Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="start_rel_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection start (0..1)</digest>
+			<description>
+				Scripting name of a number box in the same patcher that shows and sets the selection start as a fraction of the total length (0 to 1). Use a <o>flonum</o> or <o>ll.number</o> with enough decimal places.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (relative)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel Start Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="length_rel_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection length (0..1)</digest>
+			<description>
+				Scripting name of a number box in the same patcher that shows and sets the selection length as a fraction of the total length (0 to 1).
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (relative)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel Length Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="end_rel_ui" get="1" set="1" type="symbol" size="1">
+			<digest>Number box for selection end (0..1)</digest>
+			<description>
+				Scripting name of a number box in the same patcher that shows and sets the selection end as a fraction of the total length (0 to 1).
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Sync (relative)" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Sel End Object" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="wfcolor" get="1" set="1" type="float" size="4">
+			<digest>Waveform color</digest>
+			<description>Color of the waveform.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Waveform Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="selcolor" get="1" set="1" type="float" size="4">
+			<digest>Selection color</digest>
+			<description>Color drawn over the selection. Use some transparency so the waveform stays visible.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Select Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bgcolor" get="1" set="1" type="float" size="4">
+			<digest>Background color</digest>
+			<description>Background color.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Background Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="linecolor" get="1" set="1" type="float" size="4">
+			<digest>Position line color</digest>
+			<description>Color of the line drawn by the <m>line</m> message.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Line Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="inv_sel_color" get="1" set="1" type="char" size="1">
+			<digest>Invert selection color</digest>
+			<description>
+				When on, <at>selcolor</at> is drawn outside the selection instead of over it.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Invert Selection Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Output">
+		<entry name="mslist">
+			<description>
+				<m>mslist</m> <i>display-start display-length selection-start selection-end</i>, all in ms. Sent when the display or selection changes, by mouse or by message.
+			</description>
+		</entry>
+		<entry name="sf">
+			<description>
+				<m>sf</m> <i>path channels samplerate length-ms</i>, sent after <m>read</m> or a dropped file. The same list can be sent back in as the <m>sf</m> message.
+			</description>
+		</entry>
+	</misc>
+
+	<misc name="Linked number boxes">
+		<entry name="Setting up">
+			<description>
+				Give a number box a scripting name, then enter that name in one of the <i>Sync (ms)</i> or <i>Sync (relative)</i> attributes. No patch cords are needed. The box must be in the same patcher as <o>ll.mcwaveform</o> (not in a subpatcher). Clear the attribute to unlink it.
+			</description>
+		</entry>
+		<entry name="What happens">
+			<description>
+				The waveform sends <m>set</m> to linked boxes whenever the selection changes, so the boxes do not output. Changing a linked box (by dragging, typing or a message) changes the selection, which then updates the other linked boxes.
+			</description>
+		</entry>
+		<entry name="Limits">
+			<description>
+				Linked boxes get minimum and maximum values that follow the current selection, so nothing can go below 0 or past the end: the start cannot pass the end, the end cannot come before the start, and the length cannot run past the end of the file. <o>ll.number</o> boxes also get a slider range covering the whole file.
+			</description>
+		</entry>
+		<entry name="Integer number boxes">
+			<description>
+				An integer <o>number</o> box receives whole milliseconds. It cannot show 0..1 values, so a warning is posted if one is linked to a relative attribute.
+			</description>
+		</entry>
+		<entry name="Renamed or new boxes">
+			<description>
+				Linked boxes are found when the patcher loads and when a sync attribute is set. After renaming or re-creating a box, send <m>resync</m>.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="ll.number" />
+		<seealso name="waveform~" />
+		<seealso name="buffer~" />
+		<seealso name="sfinfo~" />
+	</seealsolist>
+
+</c74object>

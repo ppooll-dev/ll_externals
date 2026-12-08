@@ -31,8 +31,11 @@ t_max_err ll_slishi_notify(t_ll_slishi *x, t_symbol *s, t_symbol *msg, void *sen
 
 void ll_slishi_bang(t_ll_slishi *x);
 void ll_slishi_float(t_ll_slishi *x, double f);
-void ll_slishi_int(t_ll_slishi *x, int f);
-void ll_slishi_set(t_ll_slishi *x, t_symbol *s, short ac, t_atom *av);
+void ll_slishi_int(t_ll_slishi *x, long f);
+void ll_slishi_set(t_ll_slishi *x, t_symbol *s, long ac, t_atom *av);
+void ll_slishi_assist(t_ll_slishi *x, void *b, long m, long a, char *s);
+t_max_err ll_slishi_getvalueof(t_ll_slishi *x, long *ac, t_atom **av);
+t_max_err ll_slishi_setvalueof(t_ll_slishi *x, long ac, t_atom *av);
 
 void ll_slishi_mousedown(t_ll_slishi *x, t_object *patcherview, t_pt pt, long modifiers);
 void ll_slishi_mousedragdelta(t_ll_slishi *x, t_object *patcherview, t_pt pt, long modifiers);
@@ -55,7 +58,7 @@ void ext_main(void *r) {
     
     c->c_flags |= CLASS_FLAG_NEWDICTIONARY; // to specify dictionary constructor
     
-    jbox_initclass(c, JBOX_GROWBOTH );
+    jbox_initclass(c, 0);
     
     class_addmethod(c, (method)ll_slishi_paint,             "paint", A_CANT, 0);
     class_addmethod(c, (method)ll_slishi_mousedown,         "mousedown", A_CANT, 0);
@@ -64,6 +67,11 @@ void ext_main(void *r) {
     class_addmethod(c, (method)ll_slishi_float,             "float", A_FLOAT, 0);
     class_addmethod(c, (method)ll_slishi_int,               "int", A_LONG, 0);
     class_addmethod(c, (method)ll_slishi_set,               "set", A_GIMME, 0);
+    class_addmethod(c, (method)ll_slishi_bang,              "bang", 0);
+    class_addmethod(c, (method)ll_slishi_notify,            "notify", A_CANT, 0);
+    class_addmethod(c, (method)ll_slishi_assist,            "assist", A_CANT, 0);
+    class_addmethod(c, (method)ll_slishi_getvalueof,        "getvalueof", A_CANT, 0);
+    class_addmethod(c, (method)ll_slishi_setvalueof,        "setvalueof", A_CANT, 0);
 
 
     CLASS_ATTR_DEFAULT(c, "patching_rect", 0, "0. 0. 62. 116.");
@@ -162,18 +170,46 @@ void ll_slishi_float(t_ll_slishi *x, double f){
 }
 
 // Handle int message
-void ll_slishi_int(t_ll_slishi *x, int value){
+void ll_slishi_int(t_ll_slishi *x, long value){
     ll_slishi_float(x, (double)value);
 }
 
 // Handle message "set"
-void ll_slishi_set(t_ll_slishi *x, t_symbol *s, short ac, t_atom *av){
+void ll_slishi_set(t_ll_slishi *x, t_symbol *s, long ac, t_atom *av){
     if(!ac || !av)
         return;
     x->value = atom_getfloat(&av[0]);
     ll_slishi_constain(x);
 
     jbox_redraw(&x->j_box);
+}
+
+// Inlet / outlet help
+void ll_slishi_assist(t_ll_slishi *x, void *b, long m, long a, char *s){
+    if (m == ASSIST_INLET)
+        snprintf(s, 256, "float/int: set and output, set: set without output, bang: output");
+    else
+        snprintf(s, 256, "value (float)");
+}
+
+// pattr / presets
+t_max_err ll_slishi_getvalueof(t_ll_slishi *x, long *ac, t_atom **av){
+    if (ac && av) {
+        char alloc;
+        if (atom_alloc(ac, av, &alloc))
+            return MAX_ERR_OUT_OF_MEM;
+        atom_setfloat(*av, x->value);
+    }
+    return MAX_ERR_NONE;
+}
+
+t_max_err ll_slishi_setvalueof(t_ll_slishi *x, long ac, t_atom *av){
+    if (ac && av) {
+        x->value = atom_getfloat(av);
+        ll_slishi_constain(x);
+        ll_slishi_bang(x); // recalled values are output, like other Max UI objects
+    }
+    return MAX_ERR_NONE;
 }
 
 // Paint object
@@ -239,11 +275,11 @@ void ll_slishi_paint(t_ll_slishi *x, t_object *view) {
 
 //  Get position from value
 double ll_slishi_valtopos(t_ll_slishi *x, double val) {
-    double min = 0; // x->min;  Because of how ll_slishi should work (used with millisecond values), the minimum is always 0
+    // Same mapping as the coarse slider in set_sliders(): min at the bottom, max at the top.
+    double min = x->min;
     double max = x->max;
     double slider_diff = max - min;
-    double split_pos = -min / slider_diff;
-    double pos = ((max - val - min)) / slider_diff;
+    double pos = (max - val) / slider_diff;
     pos = pos * x->rect.height;
 
     // Check for NaN
@@ -311,7 +347,7 @@ void ll_slishi_set_sliders(t_ll_slishi *x, double position)
             position += 1.;
             x->cum_position.y -= x->rect.height;
         }
-        vmedium = round(fmod(position * 100, 100));
+        vmedium = fmin(99., round(position * 100)); // 0..99; the top of the slider is 99, not 0
     }
     else
     {
@@ -342,6 +378,7 @@ void ll_slishi_set_sliders(t_ll_slishi *x, double position)
         x->cum_position.y = x->rect.height + 2;
     }
     ll_slishi_bang(x);
+    object_notify(x, _sym_modified, NULL); // let pattr know the user changed it
 }
 
 // Constrain value between min/max

@@ -1,0 +1,555 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.number" module="ppooll" category="ppooll, U/I">
+
+	<digest>
+		Number box and slider in one, with one or many rows
+	</digest>
+
+	<description>
+		A number box with a slider behind the digits. Drag a single digit up or down, type a value, or click and drag the slider, which can be linear or logarithmic. Values can be shown in custom formats such as minutes:seconds. One object can hold up to 256 rows, which then work like a multislider with labels.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">klaus filip</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">U/I</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="list">
+			<digest>Values and messages</digest>
+			<description>
+				A number or list sets and outputs the value(s). Other messages set values without output, select the object for typing, or change attributes.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="list">
+			<digest>Value(s) when changed</digest>
+			<description>
+				The value when there is one row, or a list of all values when there are several. Values are ints when <at>format</at> is a whole number, otherwise floats. <at>prependname</at> and <at>prependlabel</at> change what is sent.
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="bang">
+			<arglist />
+			<digest>Output the current value(s)</digest>
+			<description>
+				Sends the current value or list of values out of the outlet.
+			</description>
+		</method>
+
+		<method name="int">
+			<arglist>
+				<arg name="value" optional="0" type="int" />
+			</arglist>
+			<digest>Set and output a single value</digest>
+			<description>
+				Sets the value and outputs it. This sets <at>amount</at> to 1, so an object with several rows becomes a single row. Send a list to set several rows.
+			</description>
+		</method>
+
+		<method name="float">
+			<arglist>
+				<arg name="value" optional="0" type="float" />
+			</arglist>
+			<digest>Set and output a single value</digest>
+			<description>
+				Sets the value and outputs it. This sets <at>amount</at> to 1, so an object with several rows becomes a single row. Send a list to set several rows.
+			</description>
+		</method>
+
+		<method name="list">
+			<arglist>
+				<arg name="values" optional="0" type="list" />
+			</arglist>
+			<digest>Set and output several values</digest>
+			<description>
+				Sets one row per value (up to 256) and outputs them. <at>amount</at> changes to the number of values. Values are limited by <at>min</at> and <at>max</at>.
+			</description>
+		</method>
+
+		<method name="set">
+			<arglist>
+				<arg name="values" optional="0" type="list" />
+			</arglist>
+			<digest>Set value(s) without output</digest>
+			<description>
+				Sets one or more values without output. <at>amount</at> changes to the number of values. Unlike <m>list</m>, the values are not limited by <at>min</at> and <at>max</at>.
+			</description>
+		</method>
+
+		<method name="pos">
+			<arglist>
+				<arg name="position" optional="0" type="float" />
+			</arglist>
+			<digest>Set the selected row by slider position</digest>
+			<description>
+				Sets the selected row from a slider position between 0 and 1, using <at>slidermin</at>, <at>slidermax</at> and <at>sliderlog</at>, and outputs.
+			</description>
+		</method>
+
+		<method name="anything">
+			<arglist>
+				<arg name="label" optional="0" type="symbol" />
+				<arg name="value" optional="0" type="float" />
+			</arglist>
+			<digest>Set the row with this label</digest>
+			<description>
+				<i>label value</i> sets the row whose <at>label</at> matches and outputs, using <at>first2all</at> if it is the first row. A symbol that reads as a number, such as one coming from a text field, is treated as a <m>float</m>.
+			</description>
+		</method>
+
+		<method name="select">
+			<arglist>
+				<arg name="row" optional="1" type="int" />
+			</arglist>
+			<digest>Give the object keyboard focus</digest>
+			<description>
+				Selects the object for typing, on the given row (counting from 1; default 1) and its last digit.
+			</description>
+		</method>
+
+		<method name="deselect">
+			<arglist />
+			<digest>Release keyboard focus</digest>
+			<description>
+				Stops highlighting a digit and discards a half-typed number, so keys go to Max again.
+			</description>
+		</method>
+
+		<method name="rand">
+			<arglist>
+				<arg name="row" optional="1" type="int" />
+			</arglist>
+			<digest>Random value(s)</digest>
+			<description>
+				Sets a random value between <at>slidermin</at> and <at>slidermax</at>, rounded to the <at>format</at>'s decimal places, and outputs. With no argument or 0, every row gets a new value; otherwise only the given row (counting from 1).
+			</description>
+		</method>
+
+		<method name="about">
+			<arglist />
+			<digest>Post the version</digest>
+			<description>
+				Posts the version number to the Max console.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="min" get="1" set="1" type="atom" size="1">
+			<digest>Lowest value</digest>
+			<description>
+				Values below this are raised to it. <i>&lt;none&gt;</i> (the default) means no lower limit. Separate from <at>slidermin</at>, which only sets the slider range.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="minimum" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="max" get="1" set="1" type="atom" size="1">
+			<digest>Highest value</digest>
+			<description>
+				Values above this are lowered to it. <i>&lt;none&gt;</i> (the default) means no upper limit. Separate from <at>slidermax</at>, which only sets the slider range.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="maximum" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="slidermin" get="1" set="1" type="float" size="1">
+			<digest>Slider left end</digest>
+			<description>
+				Value at the left end of the slider. Values typed or dragged digit by digit can go beyond it, unless <at>min</at> is set.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="slider minimum" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="slidermax" get="1" set="1" type="float" size="1">
+			<digest>Slider right end</digest>
+			<description>
+				Value at the right end of the slider. Values typed or dragged digit by digit can go beyond it, unless <at>max</at> is set.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="slider maximum" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="2000" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="sliderlog" get="1" set="1" type="float" size="1">
+			<digest>Slider curve</digest>
+			<description>
+				0 makes the slider linear. Positive values give more of the slider to low values (good for frequencies or times); negative values give more to high values. Larger numbers make a stronger curve.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="slider logarithmic scaling" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="zerosplitslog" get="1" set="1" type="char" size="1">
+			<digest>Curve on both sides of zero</digest>
+			<description>
+				For a slider range that crosses zero (such as -100 to 100) with <at>sliderlog</at> set: when on, the curve is applied on each side of zero, so there is fine control near zero in both directions.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="format" get="1" set="1" type="atom" size="32">
+			<digest>How the number is shown</digest>
+			<description>
+				A single number <i>w.f</i> shows at least <i>w</i> digits before the point, padded with zeros, and <i>f</i> digits after it: 3.2 shows 1.5 as 001.50.
+				<br />
+				A whole number (such as 4) shows no decimals and makes the object output ints.
+				<br />
+				<i>auto</i> shows as many digits as the value needs.
+				<br />
+				A list mixes divisors and text to build a display such as minutes:seconds. Each number divides what is left of the value, and each symbol is shown as text. For example, with the value in seconds, <i>60 : 1</i> shows 75 as 1:15. In number focus, each part's divisor is the step for dragging or arrow keys.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="default" get="1" set="1" type="atom" size="1" value="3.2" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="mousefocus" get="1" set="1" type="char" size="1">
+			<digest>Number or slider focus</digest>
+			<description>
+				Whether clicking on the digits edits a digit (Number) or moves the slider (Slider). This changes as you click; see <i>Mouse and keyboard</i> below.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="2">
+					<enumlist>
+						<enum name="Number"><digest>Click and drag a digit</digest></enum>
+						<enum name="Slider"><digest>Click and drag the slider</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="sliderstyle" get="1" set="1" type="char" size="1">
+			<digest>Slider look</digest>
+			<description>
+				0 = Bar: filled bar from the left.
+				<br />
+				1 = Thin_Line: a line at the value.
+				<br />
+				2 = Off: no slider, number only. This also sets <at>mousefocus</at> to Number.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Slider Style" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="3">
+					<enumlist>
+						<enum name="Bar"><digest>Filled bar</digest></enum>
+						<enum name="Thin_Line"><digest>Line at the value</digest></enum>
+						<enum name="Off"><digest>Number only</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="mark" get="1" set="1" type="atom" size="1">
+			<digest>Marker position</digest>
+			<description>
+				Draws a thin line in every row at this value, for example to show a default or a reference. <i>&lt;none&gt;</i> (the default) hides it. Drawn in <at>labelcolor</at>.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="mark position" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="label" get="1" set="1" type="atom" size="32">
+			<digest>Row labels</digest>
+			<description>
+				One label per row, drawn at the left. Labels are also used by <at>prependlabel</at> and by the <i>label value</i> message. Rows without a symbol label are numbered from 1. Empty or 0 means no labels.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="amount" get="1" set="1" type="long" size="1">
+			<digest>Number of rows</digest>
+			<description>
+				How many rows (sliders) the object has, 1 to 256. New rows start at <at>slidermin</at>. Changing it outputs.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="amount of sliders" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="first2all" get="1" set="1" type="long" size="1">
+			<digest>First row changes the others</digest>
+			<description>
+				With several rows, what changing the first row does to the rest:
+				<br />
+				0 = No: nothing.
+				<br />
+				1 = Copy: all rows get the same value.
+				<br />
+				2 = Proportional: the others are scaled by the same factor.
+				<br />
+				3 = Linear: the others move by the same amount.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="first item to all" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="4">
+					<enumlist>
+						<enum name="No"><digest>Other rows unchanged</digest></enum>
+						<enum name="Copy"><digest>Same value everywhere</digest></enum>
+						<enum name="Proportional"><digest>Scale the others</digest></enum>
+						<enum name="Linear"><digest>Shift the others</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="multidrag" get="1" set="1" type="char" size="1">
+			<digest>Drag across rows</digest>
+			<description>
+				With several rows in slider focus, dragging up or down moves to other rows, so you can draw across them like a multislider. Rows skipped by a fast drag are filled in between. Hold Alt to stay on one row.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="prependlabel" get="1" set="1" type="char" size="1">
+			<digest>Output each row with its label</digest>
+			<description>
+				When on, each row is output separately as <i>label value</i>. Rows without a symbol label are output as <i>row-number value</i>, counting from 1.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Prepend with label values" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="prependname" get="1" set="1" type="char" size="1">
+			<digest>Output with the scripting name</digest>
+			<description>
+				When on, and the object has a scripting name, values are output as one message starting with that name. This takes priority over <at>prependlabel</at>.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Prepend list with varname" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="hideonenter" get="1" set="1" type="char" size="1">
+			<digest>Hide after Enter</digest>
+			<description>
+				When on, pressing Enter or Return hides the object (for example a pop-up entry field).
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Hide object after user interaction" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="deselectonenter" get="1" set="1" type="char" size="1">
+			<digest>Release keyboard after Enter</digest>
+			<description>
+				When on, pressing Enter or Return also releases keyboard focus, as with <m>deselect</m>.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="llnumber" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Deselect object on Enter/Return" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="vertical" get="1" set="1" type="float" size="1">
+			<digest>Vertical font offset</digest>
+			<description>
+				Meant to move the text up or down. Not used in version 1.5.1: changing it has no effect.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Font" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Vertical Font Offset" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="border" get="1" set="1" type="long" size="1">
+			<digest>Border width</digest>
+			<description>
+				Width of the border in pixels. Rows are separated by lines in <at>bordercolor</at>.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Appearance" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Border Size" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bgcolor" get="1" set="1" type="float" size="4">
+			<digest>Background color</digest>
+			<description>Background color.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Background Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bordercolor" get="1" set="1" type="float" size="4">
+			<digest>Border color</digest>
+			<description>Color of the border and the lines between rows.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Border Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="textcolor" get="1" set="1" type="float" size="4">
+			<digest>Number color (number focus)</digest>
+			<description>Color of the digits when the mouse focus is on the number.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Number Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="textcolornofocus" get="1" set="1" type="float" size="4">
+			<digest>Number color (slider focus)</digest>
+			<description>Color of the digits when the mouse focus is on the slider.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Number Color nofocus" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="slidercolor" get="1" set="1" type="float" size="4">
+			<digest>Slider color (slider focus)</digest>
+			<description>Color of the slider when the mouse focus is on the slider.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Slider Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="slidercolornofocus" get="1" set="1" type="float" size="4">
+			<digest>Slider color (number focus)</digest>
+			<description>Color of the slider when the mouse focus is on the number.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Slider Color nofocus" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="selectcolor" get="1" set="1" type="float" size="4">
+			<digest>Selected digit color</digest>
+			<description>Highlight behind the selected digit when the object has keyboard focus.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Select Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="labelcolor" get="1" set="1" type="float" size="4">
+			<digest>Label and marker color</digest>
+			<description>Color of the row labels and the <at>mark</at> line.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Label Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Mouse and keyboard">
+		<entry name="Slider">
+			<description>
+				Click anywhere that is not on the digits to set the slider there and drag it. On release, the mouse pointer jumps to the slider position. To use the slider over the digits, Alt-click (macOS) or Control-click (Windows) once.
+			</description>
+		</entry>
+		<entry name="Digits">
+			<description>
+				Command-click (macOS) or Alt-click (Windows) a digit to switch to number focus; right-click also works. After that, click any digit directly and drag up or down to change it by its place value (the tens digit steps by 10, and so on).
+			</description>
+		</entry>
+		<entry name="Typing">
+			<description>
+				When the object is selected (clicked, or sent <m>select</m>), type a number and press Enter, Return or Tab to apply it. Any other key discards what was typed and passes the key on to Max.
+			</description>
+		</entry>
+		<entry name="Arrow keys">
+			<description>
+				Up and Down change the selected digit by its place value. Left and Right choose another digit. Shift-Up and Shift-Down move to the previous or next row.
+			</description>
+		</entry>
+	</misc>
+
+	<misc name="Linking to ll.mcwaveform">
+		<entry name="Selection boxes">
+			<description>
+				Give an <o>ll.number</o> a scripting name and enter it in one of the sync attributes of <o>ll.mcwaveform</o>. It then shows and edits the selection start, length or end, with <at>min</at>, <at>max</at>, <at>slidermin</at> and <at>slidermax</at> set by the waveform.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="number" />
+		<seealso name="flonum" />
+		<seealso name="multislider" />
+		<seealso name="ll.mcwaveform" />
+	</seealsolist>
+
+</c74object>

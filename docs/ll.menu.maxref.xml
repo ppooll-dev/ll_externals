@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
+
+<c74object name="ll.menu" module="ppooll" category="ppooll, U/I">
+
+	<digest>
+		Pop-up menu with check marks and a show message
+	</digest>
+
+	<description>
+		A pop-up menu similar to <o>umenu</o>. It can also be opened from a message (<m>show</m>) at the object or at the mouse, mark items with check marks in three ways, find and check items by their text, and store either the index or the text with <o>pattr</o>. Items can be separators or disabled.
+	</description>
+
+	<!--METADATA-->
+	<metadatalist>
+		<metadata name="author">joe steccato</metadata>
+		<metadata name="tag">ppooll</metadata>
+		<metadata name="tag">U/I</metadata>
+	</metadatalist>
+
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="anything">
+			<digest>Select items, edit the menu, open it</digest>
+			<description>
+				A number selects an item by index; a <m>symbol</m> selects by text. Other messages edit the item list, set check marks or open the menu.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="int">
+			<digest>Index of the chosen item</digest>
+			<description>
+				Index of the chosen item, counting from 0. -1 when the menu is closed without a choice and <at>outputcancel</at> is on.
+			</description>
+		</outlet>
+		<outlet id="1" type="list">
+			<digest>Text of the chosen item</digest>
+			<description>
+				The chosen item's words and numbers, as a list, or after the <at>prefix</at> when one is set. Sent before the index.
+			</description>
+		</outlet>
+		<outlet id="2" type="list">
+			<digest>dump output</digest>
+			<description>
+				One <m>dump</m> <i>index item</i> message per item, in response to <m>dump</m>.
+			</description>
+		</outlet>
+	</outletlist>
+
+	<!--ARGUMENTS-->
+	<objarglist>
+	</objarglist>
+
+	<!--MESSAGES-->
+	<methodlist>
+		<method name="bang">
+			<arglist />
+			<digest>Output the selected item</digest>
+			<description>
+				Sends the selected item out of the left and middle outlets.
+			</description>
+		</method>
+
+		<method name="int">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+			</arglist>
+			<digest>Select by index and output</digest>
+			<description>
+				Selects the item at this index (counting from 0) and outputs it. Indexes outside the menu are ignored.
+			</description>
+		</method>
+
+		<method name="set">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+			</arglist>
+			<digest>Select by index without output</digest>
+			<description>
+				Selects the item at this index without output. To select by text without output, use <m>setsymbol</m>.
+			</description>
+		</method>
+
+		<method name="symbol">
+			<arglist>
+				<arg name="text" optional="0" type="list" />
+			</arglist>
+			<digest>Select by text and output</digest>
+			<description>
+				Selects the item whose text matches exactly and outputs it. Items with several words match the same words: <i>symbol low pass</i>. A disabled item must be written with its parentheses: <i>symbol (off)</i>. An empty symbol selects the first separator. No match: nothing happens.
+			</description>
+		</method>
+
+		<method name="setsymbol">
+			<arglist>
+				<arg name="text" optional="0" type="list" />
+			</arglist>
+			<digest>Select by text without output</digest>
+			<description>
+				Same as <m>symbol</m>, without output.
+			</description>
+		</method>
+
+		<method name="show">
+			<arglist />
+			<digest>Open the menu</digest>
+			<description>
+				Opens the menu as if the object had been clicked: below the object, or at the mouse if <at>positionmode</at> is Mouse.
+			</description>
+		</method>
+
+		<method name="append">
+			<arglist>
+				<arg name="item" optional="0" type="list" />
+			</arglist>
+			<digest>Add an item at the end</digest>
+			<description>
+				Adds an item at the end of the menu. See <i>Item text</i> below for separators and disabled items.
+			</description>
+		</method>
+
+		<method name="insert">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+				<arg name="item" optional="0" type="list" />
+			</arglist>
+			<digest>Add an item at an index</digest>
+			<description>
+				Adds an item before the given index (counting from 0). An index past the end adds it at the end.
+			</description>
+		</method>
+
+		<method name="delete">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+			</arglist>
+			<digest>Remove an item</digest>
+			<description>
+				Removes the item at this index (counting from 0).
+			</description>
+		</method>
+
+		<method name="clear">
+			<arglist />
+			<digest>Remove all items</digest>
+			<description>
+				Removes every item from the menu.
+			</description>
+		</method>
+
+		<method name="dictionary">
+			<arglist>
+				<arg name="dictionary-name" optional="0" type="symbol" />
+			</arglist>
+			<digest>Load items from a dictionary</digest>
+			<description>
+				Replaces the items with the <i>items</i> array of the named <o>dict</o>. Each entry becomes one item.
+			</description>
+		</method>
+
+		<method name="checkitem">
+			<arglist>
+				<arg name="index" optional="0" type="int" />
+				<arg name="state" optional="0" type="int" />
+			</arglist>
+			<digest>Set an item's check mark</digest>
+			<description>
+				Sets the check mark of the item at this index (counting from 0): 1 = checked, 0 = unchecked, -1 = toggle. In <at>checkmode</at> Selected, this also selects the item and unchecks the others.
+			</description>
+		</method>
+
+		<method name="checksymbol">
+			<arglist>
+				<arg name="text" optional="0" type="list" />
+				<arg name="state" optional="0" type="int" />
+			</arglist>
+			<digest>Set a check mark by item text</digest>
+			<description>
+				Like <m>checkitem</m>, but finds the item by its text. The last number is the state: <i>checksymbol low pass 1</i> checks the item <i>low pass</i>.
+			</description>
+		</method>
+
+		<method name="clearchecks">
+			<arglist />
+			<digest>Remove all check marks</digest>
+			<description>
+				Unchecks every item. In <at>checkmode</at> Selected, the selection also goes back to the first item.
+			</description>
+		</method>
+
+		<method name="dump">
+			<arglist />
+			<digest>Output all items</digest>
+			<description>
+				Sends <m>dump</m> <i>index item</i> out of the right outlet for every item, in order.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="items" get="1" set="1" type="atom" size="1">
+			<digest>Menu items</digest>
+			<description>
+				The menu items, separated by commas: <i>sine, saw, -, (noise)</i>. Each item can have several words and numbers. See <i>Item text</i> below. <i>&lt;empty&gt;</i> means no items.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Menu Items" />
+				<attribute name="basic" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="prefix" get="1" set="1" type="symbol" size="1">
+			<digest>Word put before the output</digest>
+			<description>
+				When set, the middle outlet sends the item after this word instead of as a list, so <i>prefix wave</i> outputs <i>wave saw</i>. The <i>&lt;cancel&gt;</i> output uses it too.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Prefix" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="checkmode" get="1" set="1" type="char" size="1">
+			<digest>How check marks are set</digest>
+			<description>
+				0 = Manual: only <m>checkitem</m>, <m>checksymbol</m> and <m>clearchecks</m> change check marks.
+				<br />
+				1 = Selected: the selected item is checked.
+				<br />
+				2 = Toggles: choosing an item turns its check mark on or off.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Check Mode" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="3">
+					<enumlist>
+						<enum name="Manual"><digest>Checks set by message only</digest></enum>
+						<enum name="Selected"><digest>The selected item is checked</digest></enum>
+						<enum name="Toggles"><digest>Choosing an item flips its check</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="positionmode" get="1" set="1" type="char" size="1">
+			<digest>Where the menu opens</digest>
+			<description>
+				0 = Object: below the object.
+				<br />
+				1 = Mouse: at the mouse pointer when opened with <m>show</m>. Clicking the object always opens it below the object.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Menu Position" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="enumindex" />
+				<attribute name="enumvals" get="1" set="1" type="atom" size="2">
+					<enumlist>
+						<enum name="Object"><digest>Below the object</digest></enum>
+						<enum name="Mouse"><digest>At the mouse pointer</digest></enum>
+					</enumlist>
+				</attribute>
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="outputcancel" get="1" set="1" type="char" size="1">
+			<digest>Output when nothing is chosen</digest>
+			<description>
+				When on, closing the menu without choosing sends -1 out of the left outlet and <i>&lt;cancel&gt;</i> out of the middle outlet.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Output message on cancel" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="pattrmode" get="1" set="1" type="char" size="1">
+			<digest>pattr stores the text</digest>
+			<description>
+				Off: <o>pattr</o> and presets store the index of the selected item. On: they store its text, so the right item is recalled even after items are added or reordered. If the stored text is not found, the first item is selected.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Behavior" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Pattr Stores Symbol" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="arrow" get="1" set="1" type="char" size="1">
+			<digest>Draw the arrow</digest>
+			<description>
+				Shows the small arrow at the right of the object. When off, the text uses the full width.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Appearance" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Draw Arrow" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="1" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="fontsize" get="1" set="1" type="float" size="1">
+			<digest>Font size of the object</digest>
+			<description>Size of the text shown in the object.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Font" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Font Size" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="11" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="menufontsize" get="1" set="1" type="float" size="1">
+			<digest>Font size of the open menu</digest>
+			<description>Size of the text in the pop-up menu.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Font" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Menu Font Size" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="11" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bgcolor" get="1" set="1" type="float" size="4">
+			<digest>Background color</digest>
+			<description>Background of the object and of the open menu. The highlighted menu row is drawn slightly lighter.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Background Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="color" get="1" set="1" type="float" size="4">
+			<digest>Text color</digest>
+			<description>Color of the text and arrow, in the object and in the open menu. Disabled items are drawn more faintly.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bordercolor" get="1" set="1" type="float" size="4">
+			<digest>Border color</digest>
+			<description>Color of the border. Transparent by default.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Border Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Item text">
+		<entry name="Separators">
+			<description>
+				An item that is just <i>-</i> or <i>&lt;separator&gt;</i> is drawn as a line and cannot be chosen.
+			</description>
+		</entry>
+		<entry name="Disabled items">
+			<description>
+				An item in parentheses, such as <i>(noise)</i>, is shown faintly without the parentheses and cannot be chosen from the menu. Messages that find items by text need the parentheses.
+			</description>
+		</entry>
+		<entry name="Several words">
+			<description>
+				An item can hold several words and numbers, such as <i>filter 440</i>. They are output as a list (or after <at>prefix</at>) exactly as entered.
+			</description>
+		</entry>
+	</misc>
+
+	<!--SEEALSO-->
+	<seealsolist>
+		<seealso name="umenu" />
+		<seealso name="live.menu" />
+		<seealso name="pattr" />
+		<seealso name="dict" />
+	</seealsolist>
+
+</c74object>

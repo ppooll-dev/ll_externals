@@ -1,87 +1,176 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <?xml-stylesheet href="./_c74_ref.xsl" type="text/xsl"?>
 
-<c74object name="ll.slishi">
+<c74object name="ll.slishi" module="ppooll" category="ppooll, U/I">
 
 	<digest>
-		A slider with 3 levels of adjustment.
+		Coarse, medium and fine slider in one
 	</digest>
-	
-	<description> A slider that contains 3 levels
-	of adjustment, from left to right: <ul>
-			<li>coarse: adjust by 100</li>
-			<li>medium: adjust by 1</li>
-			<li>fine: adjust by 0.01</li>
-		</ul> Intended to be used with millisecond values,
-	where the appearance of the "min" value is always 0. This is because the original LCD version
-	was intended to be used in the ppooll act flop for millisecond values. </description>
+
+	<description>
+		A vertical slider split into three side by side, for setting large values such as milliseconds precisely. The wide left slider sets the value in steps of 100 over the whole range, the middle one sets 0 to 99 within those hundreds, and the right one sets the fraction below 1. Dragging the middle or right slider past its top or bottom carries over to the next step.
+	</description>
 
 	<!--METADATA-->
 	<metadatalist>
 		<metadata name="author">klaus filip</metadata>
-		<metadata name="author">joe steccato</metadata>
 		<metadata name="tag">ppooll</metadata>
-		<metadata name="tag">UI</metadata>
-		<metadata name="tag">Slider</metadata>
+		<metadata name="tag">U/I</metadata>
 	</metadatalist>
 
+	<!--INLETS-->
+	<inletlist>
+		<inlet id="0" type="float">
+			<digest>Value</digest>
+			<description>
+				A number sets the value and outputs it (unless <at>setonly</at> is on). <m>set</m> sets it without output.
+			</description>
+		</inlet>
+	</inletlist>
+
+	<!--OUTLETS-->
+	<outletlist>
+		<outlet id="0" type="float">
+			<digest>Value</digest>
+			<description>
+				The value, as a float, whenever it changes or on <m>bang</m>.
+			</description>
+		</outlet>
+	</outletlist>
+
 	<!--ARGUMENTS-->
-	<!-- <objarglist>
-		<objarg name="pan-position" optional="1" type="float">
-			<digest>Initial panning position, default is 0.</digest>
-		</objarg>
-	</objarglist> -->
+	<objarglist>
+	</objarglist>
 
 	<!--MESSAGES-->
-	<!-- <methodlist>
-		<method name="float">
-			<arglist>
-				<arg name="parameter-settings" optional="0" type="float" />
-			</arglist>
-			<digest>
-				Function depends on inlet
-			</digest>
+	<methodlist>
+		<method name="bang">
+			<arglist />
+			<digest>Output the value</digest>
 			<description>
-				Numbers can be used instead of signal objects to control pan position. If a <m>signal</m> is also
-	connected to the inlet, <m>float</m> messages will be ignored. Any numbers sent to the left
-	inlet will be ignored.
+				Sends the current value out of the outlet.
 			</description>
 		</method>
-	</methodlist> -->
 
-	<!--ATTRIBUTES--> ​ <attributelist> ​ <attribute
-			name='min' get='0' set='1' type='float64' size='1'>
-			<digest>Slider minimum.</digest>
-			<description>Slider minimum.</description>
-		</attribute> ​ <attribute name='max'
-			get='0' set='1' type='float64' size='1'>
-			<digest>Slider maximum.</digest>
-			<description>Slider maximum.</description>
-		</attribute>
-
-	<attribute name='setonly'
-			get='0' set='1' type='int' size='1'>
-			<digest>Make inlet cold.</digest>
+		<method name="float">
+			<arglist>
+				<arg name="value" optional="0" type="float" />
+			</arglist>
+			<digest>Set and output</digest>
 			<description>
-				When set to 1, 'float' or 'int' messages into the slider
-	inlet will not be sent out the object's outlet, effectively making the inlet cold.
-		</description>
-		</attribute> ​ <attribute
-			name='bgcolor' get='0' set='1' type='4 floats' size='1'>
-			<digest>Background color.</digest>
-			<description>Background color.</description>
+				Sets the value, kept between <at>min</at> and <at>max</at>, and outputs it. With <at>setonly</at> on, it is only displayed.
+			</description>
+		</method>
+
+		<method name="int">
+			<arglist>
+				<arg name="value" optional="0" type="int" />
+			</arglist>
+			<digest>Set and output</digest>
+			<description>
+				Same as <m>float</m>.
+			</description>
+		</method>
+
+		<method name="set">
+			<arglist>
+				<arg name="value" optional="0" type="float" />
+			</arglist>
+			<digest>Set without output</digest>
+			<description>
+				Sets the value, kept between <at>min</at> and <at>max</at>, without output.
+			</description>
+		</method>
+	</methodlist>
+
+	<!--ATTRIBUTES-->
+	<attributelist>
+		<attribute name="min" get="1" set="1" type="float" size="1">
+			<digest>Lowest value</digest>
+			<description>
+				The value at the bottom of the coarse slider. Values below it are raised to it.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="ll_slishi" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="minimum" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="0" />
+			</attributelist>
 		</attribute>
 
-	<attribute
-			name='slidercolor' get='0' set='1' type='4 floats' size='1'>
-			<digest>Background color.</digest>
+		<attribute name="max" get="1" set="1" type="float" size="1">
+			<digest>Highest value</digest>
+			<description>
+				The value at the top of the coarse slider. Values above it are lowered to it.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="ll_slishi" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="maximum" />
+				<attribute name="default" get="1" set="1" type="float" size="1" value="10000" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="setonly" get="1" set="1" type="char" size="1">
+			<digest>Numbers do not output</digest>
+			<description>
+				When on, numbers sent to the inlet are only displayed, as with <m>set</m>. Dragging the sliders still outputs.
+			</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="ll_slishi" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="onoff" />
+				<attribute name="default" get="1" set="1" type="int" size="1" value="0" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="bgcolor" get="1" set="1" type="float" size="4">
+			<digest>Background color</digest>
 			<description>Background color.</description>
-		</attribute> ​ </attributelist>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Background Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+
+		<attribute name="slidercolor" get="1" set="1" type="float" size="4">
+			<digest>Slider color</digest>
+			<description>Color of the three slider marks and the lines between the sliders.</description>
+			<attributelist>
+				<attribute name="category" get="1" set="1" type="symbol" size="1" value="Color" />
+				<attribute name="label" get="1" set="1" type="symbol" size="1" value="Slider Color" />
+				<attribute name="style" get="1" set="1" type="symbol" size="1" value="rgba" />
+			</attributelist>
+		</attribute>
+	</attributelist>
+
+	<!--MISC-->
+	<misc name="Mouse">
+		<entry name="Coarse (left half)">
+			<description>
+				Click or drag to set the value over the whole range from <at>min</at> to <at>max</at>, in steps of 100. The middle and fine parts of the value are kept.
+			</description>
+		</entry>
+		<entry name="Medium (middle quarter)">
+			<description>
+				Sets 0 to 99 within the current hundreds. Dragging past the top adds 100 and starts again from the bottom; past the bottom subtracts 100.
+			</description>
+		</entry>
+		<entry name="Fine (right quarter)">
+			<description>
+				Sets the fraction below 1. Dragging past the top or bottom adds or subtracts 1.
+			</description>
+		</entry>
+		<entry name="pattr">
+			<description>
+				Works with <o>pattr</o> and presets. A recalled value is output.
+			</description>
+		</entry>
+	</misc>
 
 	<!--SEEALSO-->
 	<seealsolist>
-		<seealso name="ll_number" />
 		<seealso name="slider" />
+		<seealso name="ll.number" />
+		<seealso name="ll.mcwaveform" />
 	</seealsolist>
 
 </c74object>

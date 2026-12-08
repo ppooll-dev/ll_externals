@@ -61,6 +61,24 @@ typedef struct {
     double sel_end;
 } MSList;
 
+// ---- UI sync (link ll.number boxes by scripting name) ----
+// Slots 0-2 are milliseconds, 3-5 are relative (0..1 of the file/buffer length).
+// Each slot maps to selection start / length / end.
+typedef enum {
+    SYNC_START_MS,
+    SYNC_LENGTH_MS,
+    SYNC_END_MS,
+    SYNC_START_REL,
+    SYNC_LENGTH_REL,
+    SYNC_END_REL,
+    SYNC_COUNT
+} SyncSlot;
+
+static const char *s_sync_attrnames[SYNC_COUNT] = {
+    "start_ms_ui", "length_ms_ui", "end_ms_ui",
+    "start_rel_ui", "length_rel_ui", "end_rel_ui"
+};
+
 static t_fourcc s_types[20];
 static short s_numtypes = 0;
 
@@ -138,6 +156,20 @@ typedef struct _ll_mcwaveform
     t_pt ll_mcwaveform_cum; // mouse tracking
     t_pt ll_ccum;
     t_pt ll_delta;
+
+    // UI sync
+    t_symbol    *sync_name[SYNC_COUNT];  // scripting names (attributes)
+    t_object    *sync_obj[SYNC_COUNT];   // resolved objects (attached for notifications)
+    double      sync_last[SYNC_COUNT];   // last value pushed/pulled, to suppress echoes
+    double      sync_min_last[SYNC_COUNT]; // last min/max pushed per box (only resend on change)
+    double      sync_max_last[SYNC_COUNT];
+    t_symbol    *sync_minattr[SYNC_COUNT]; // "min" (ll.number) or "minimum" (number/flonum), NULL if none
+    t_symbol    *sync_maxattr[SYNC_COUNT];
+    char        sync_slider[SYNC_COUNT];   // box has slidermin/slidermax (ll.number)
+    char        sync_isint[SYNC_COUNT];    // integer number box: send whole numbers
+    double      sync_range_len;          // l_length last pushed as slidermin/slidermax
+    char        sync_busy;               // set while we are calling "set" on linked objects
+    t_qelem     *sync_qelem;             // deferred name -> object resolution
 } t_ll_mcwaveform;
 
 // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ basic
@@ -204,10 +236,20 @@ void ll_mcwaveform_sel_disp(t_ll_mcwaveform *x);
 
 // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ paint
 void ll_mcwaveform_updatebounds(t_ll_mcwaveform *x, char should_output);
+void ll_mcwaveform_sel_limits(t_ll_mcwaveform *x, long which, double *lo, double *hi);
 void ll_mcwaveform_reread(t_ll_mcwaveform *x, char should_output);
+void ll_mcwaveform_reread_msg(t_ll_mcwaveform *x);
 
 void ll_mcwaveform_paint(t_ll_mcwaveform *x, t_object *view);
 void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect);
+
+// ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ ui sync
+t_max_err ll_mcwaveform_sync_attr_set(t_ll_mcwaveform *x, t_object *attr, long ac, t_atom *av);
+void ll_mcwaveform_sync_resolve_all(t_ll_mcwaveform *x);
+void ll_mcwaveform_resync(t_ll_mcwaveform *x);
+void ll_mcwaveform_sync_detach_all(t_ll_mcwaveform *x);
+void ll_mcwaveform_sync_push(t_ll_mcwaveform *x);
+char ll_mcwaveform_sync_pull(t_ll_mcwaveform *x, t_object *sender, t_symbol *msg);
 
 // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ mouse & key
 void ll_mcwaveform_applymodifiers(t_ll_mcwaveform *x, long modifiers);
@@ -255,9 +297,11 @@ void ext_main(void *r){
     class_addmethod(c, (method)ll_mcwaveform_sel_all,       "sel_all",    0);
     class_addmethod(c, (method)ll_mcwaveform_sel_disp,      "sel_disp",   0);
     class_addmethod(c, (method)ll_mcwaveform_full,          "full",       0);
-    class_addmethod(c, (method)ll_mcwaveform_reread,        "reread",     0);
+    class_addmethod(c, (method)ll_mcwaveform_reread_msg,    "reread",     0);
     
     class_addmethod(c, (method)ll_mcwaveform_setlist,       "setlist",    A_GIMME, 0);
+    class_addmethod(c, (method)ll_mcwaveform_resync,        "resync",     0);
+    class_addmethod(c, (method)ll_mcwaveform_resync,        "loadbang",   A_CANT, 0);
 
     class_addmethod(c, (method)ll_mcwaveform_notify,        "notify",     A_CANT, 0);
     
@@ -345,13 +389,47 @@ void ext_main(void *r){
     CLASS_ATTR_LABEL(c,                 "chans", 0, "Channels");
     CLASS_ATTR_MIN(c,                   "chans", 0, "0");
     CLASS_ATTR_FILTER_MIN(c,            "chans", 0);
-    CLASS_ATTR_DEFAULT_SAVE(c,          "chans", 0, "1");
+    CLASS_ATTR_DEFAULT_SAVE(c,          "chans", 0, "0"); // 0 = all channels
 
     CLASS_ATTR_LONG(c,                  "chanoffset", 0, t_ll_mcwaveform, chan_offset);
     CLASS_ATTR_LABEL(c,                 "chanoffset", 0, "Channel Offset");
     CLASS_ATTR_MIN(c,                   "chanoffset", 0, "0");
     CLASS_ATTR_FILTER_MIN(c,            "chanoffset", 0);
     CLASS_ATTR_DEFAULT_SAVE_PAINT(c,    "chanoffset", 0, "0");
+
+    //********** sync (scripting names of ll.number / number boxes to keep in sync)
+    // Categories are set per attribute below as single symbols: CLASS_STICKY_ATTR parses its
+    // text, which splits "Sync (ms)" into "Sync" "(ms)" and puts both groups under "Sync".
+    CLASS_STICKY_ATTR_CLEAR(c, "category");
+
+    CLASS_ATTR_SYM(c,   "start_ms_ui",   0, t_ll_mcwaveform, sync_name[SYNC_START_MS]);
+    CLASS_ATTR_LABEL(c, "start_ms_ui",   0, "Sel Start Object");
+    CLASS_ATTR_ORDER(c, "start_ms_ui",   0, "1");
+    CLASS_ATTR_SYM(c,   "length_ms_ui",  0, t_ll_mcwaveform, sync_name[SYNC_LENGTH_MS]);
+    CLASS_ATTR_LABEL(c, "length_ms_ui",  0, "Sel Length Object");
+    CLASS_ATTR_ORDER(c, "length_ms_ui",  0, "2");
+    CLASS_ATTR_SYM(c,   "end_ms_ui",     0, t_ll_mcwaveform, sync_name[SYNC_END_MS]);
+    CLASS_ATTR_LABEL(c, "end_ms_ui",     0, "Sel End Object");
+    CLASS_ATTR_ORDER(c, "end_ms_ui",     0, "3");
+
+    CLASS_ATTR_SYM(c,   "start_rel_ui",  0, t_ll_mcwaveform, sync_name[SYNC_START_REL]);
+    CLASS_ATTR_LABEL(c, "start_rel_ui",  0, "Sel Start Object");
+    CLASS_ATTR_ORDER(c, "start_rel_ui",  0, "1");
+    CLASS_ATTR_SYM(c,   "length_rel_ui", 0, t_ll_mcwaveform, sync_name[SYNC_LENGTH_REL]);
+    CLASS_ATTR_LABEL(c, "length_rel_ui", 0, "Sel Length Object");
+    CLASS_ATTR_ORDER(c, "length_rel_ui", 0, "2");
+    CLASS_ATTR_SYM(c,   "end_rel_ui",    0, t_ll_mcwaveform, sync_name[SYNC_END_REL]);
+    CLASS_ATTR_LABEL(c, "end_rel_ui",    0, "Sel End Object");
+    CLASS_ATTR_ORDER(c, "end_rel_ui",    0, "3");
+
+    for (int i = 0; i < SYNC_COUNT; i++) {
+        CLASS_ATTR_ACCESSORS(c, s_sync_attrnames[i], NULL, (method)ll_mcwaveform_sync_attr_set);
+        CLASS_ATTR_SAVE(c,      s_sync_attrnames[i], 0);
+
+        t_atom cat;
+        atom_setsym(&cat, gensym(i < SYNC_START_REL ? "Sync (ms)" : "Sync (relative)"));
+        class_attr_addattr_atoms(c, s_sync_attrnames[i], "category", gensym("symbol"), 0, 1, &cat);
+    }
 
     //********** colors
     CLASS_STICKY_ATTR(c, "category", 0, "Color");
@@ -450,10 +528,21 @@ void *ll_mcwaveform_new(t_symbol *s, short argc, t_atom *argv){
     jbox_new(&x->ll_box, flags, argc, argv);
     x->ll_box.b_firstin = (t_object*) x;
     outlet_new((t_object *)x,NULL);
-   
-    attr_dictionary_process(x,d); // handle attribute args
-    jbox_ready(&x->ll_box);
 
+    // UI sync -- must exist before attr_dictionary_process (the sync_* setters schedule it)
+    for (int i = 0; i < SYNC_COUNT; i++) {
+        x->sync_name[i] = gensym("");
+        x->sync_obj[i] = NULL;
+        x->sync_last[i] = NAN;
+        x->sync_min_last[i] = NAN;
+        x->sync_max_last[i] = NAN;
+    }
+    x->sync_range_len = -1.;
+    x->sync_busy = 0;
+    x->sync_qelem = qelem_new((t_object *)x, (method)ll_mcwaveform_sync_resolve_all);
+
+    // Defaults go BEFORE attr_dictionary_process, so saved attribute values
+    // (chans, chanoffset, vzoom, ...) are not overwritten afterwards.
     x->ms_list.start = 0.;
     x->ms_list.length = 0.;
     x->ms_list.sel_start = 0.;
@@ -469,6 +558,9 @@ void *ll_mcwaveform_new(t_symbol *s, short argc, t_atom *argv){
     x->linepos = -1.;
 
     x->buffer_reread = 0;
+
+    attr_dictionary_process(x,d); // handle attribute args
+    jbox_ready(&x->ll_box);
 
     // create placeholder buffer for soundfile
     t_symbol *unique_id = symbol_unique();
@@ -502,6 +594,9 @@ void ll_mcwaveform_assist(t_ll_mcwaveform *x, void *b, long m, long a, char *s){
 }
 
 void ll_mcwaveform_free(t_ll_mcwaveform *x){
+    ll_mcwaveform_sync_detach_all(x);
+    qelem_free(x->sync_qelem);
+
     object_free(x->l_buffer_reference);
     object_free(x->buffer);
 
@@ -520,6 +615,10 @@ void ll_mcwaveform_task(t_ll_mcwaveform *x){
 
 t_max_err ll_mcwaveform_notify(t_ll_mcwaveform *x, t_symbol *s, t_symbol *msg, void *sender, void *data){
 //     post("notification from %s: %s",s->s_name, msg->s_name);
+    // Notifications from linked number boxes are handled here and not passed on.
+    if (ll_mcwaveform_sync_pull(x, (t_object *)sender, msg))
+        return MAX_ERR_NONE;
+
     if(msg == gensym("globalsymbol_unbinding") || msg == gensym("globalsymbol_binding")){
         if(msg == gensym("globalsymbol_unbinding")){
             // post("buffer removed?");  // Buffer removed
@@ -533,8 +632,7 @@ t_max_err ll_mcwaveform_notify(t_ll_mcwaveform *x, t_symbol *s, t_symbol *msg, v
 
             x->linepos = -1;
 
-            x->chans = 0;
-            x->chan_offset = 0;
+            // chans / chanoffset are kept (they are saved attributes; paint_wf clamps them)
 
             x->sf_mode = 0;
             ll_mcwaveform_reread(x,1);
@@ -551,10 +649,24 @@ t_max_err ll_mcwaveform_notify(t_ll_mcwaveform *x, t_symbol *s, t_symbol *msg, v
             clock_fdelay(x->m_clock, x->reread_rate); // Schedule the first tick
         }
         // post("buffer modified?");
-    }else if(msg == gensym("attr_changed")){
-    //  // buffer set?
+    }else if(msg == gensym("attr_modified") && sender == x){
+        // Our own attribute changed (inspector, message, or pattr).
+        t_symbol *attrname = (t_symbol *)object_method((t_object *)data, gensym("getname"));
+        if (attrname == gensym("chanoffset")) {
+            // chanoffset has no custom setter, so the cached waveform layer must be refreshed here.
+            x->sf_read = 1;
+            jbox_invalidate_layer((t_object *)x, NULL, x->wf_layer_name);
+            jbox_redraw(&x->ll_box);
+        } else if (attrname == gensym("selectkeep")) {
+            ll_mcwaveform_sync_push(x); // limits for start/end depend on the keep mode
+        }
     }
-    return buffer_ref_notify(x->l_buffer_reference, s, msg, sender, data);
+
+    // Let the buffer reference see buffer notifications, then always hand off to the box,
+    // which handles redraw / patcher-dirty / inspector updates for attribute changes.
+    if (x->l_buffer_reference)
+        buffer_ref_notify(x->l_buffer_reference, s, msg, sender, data);
+    return jbox_notify((t_jbox *)x, s, msg, sender, data);
 }
 
 
@@ -929,7 +1041,7 @@ void ll_mcwaveform_mode_legacy(t_ll_mcwaveform *x, t_symbol *s, long ac, t_atom 
 t_max_err ll_mcwaveform_chans(t_ll_mcwaveform *x, t_symbol *s, long ac, t_atom *av) {
     // Handle single argument case -- set number of channels to display.
     long new_chans = 0;
-    long new_chans_offset = 0;
+    long new_chans_offset = x->chan_offset; // single-arg form keeps the current offset
     if (ac == 1 && av) {
         long argType = atom_gettype(av);
         switch (argType) {
@@ -967,14 +1079,17 @@ t_max_err ll_mcwaveform_chans(t_ll_mcwaveform *x, t_symbol *s, long ac, t_atom *
         return MAX_ERR_NONE;
     }
 
-    new_chans = fmaxl(0, fminl(new_chans, x->l_chan));
-    new_chans_offset = fmaxl(0, fminl(new_chans_offset, x->l_chan - new_chans));
+    // Store what was asked for; clamp to the loaded channel count at draw time
+    // (l_chan is still 0 while a patcher loads, so clamping here zeroed saved values).
+    new_chans = new_chans < 0 ? 0 : new_chans;
+    new_chans_offset = new_chans_offset < 0 ? 0 : new_chans_offset;
     if(new_chans == x->chans && new_chans_offset == x->chan_offset)
         return MAX_ERR_NONE;
 
     x->chans = new_chans;
     x->chan_offset = new_chans_offset;
-    
+
+    x->sf_read = 1; // soundfile mode: cached columns hold the old channel set
     jbox_invalidate_layer((t_object *)x, NULL, x->wf_layer_name);
     jbox_redraw(&x->ll_box);
     
@@ -1036,8 +1151,13 @@ void ll_mcwaveform_length(t_ll_mcwaveform *x, double f){
         Set the selection start time in ms.
 */
 void ll_mcwaveform_selstart(t_ll_mcwaveform *x, double f){
-    if(f == x->ms_list.sel_start)
+    double lo, hi;
+    ll_mcwaveform_sel_limits(x, 0, &lo, &hi);
+    f = fmax(lo, fmin(f, hi));
+    if(f == x->ms_list.sel_start){
+        ll_mcwaveform_sync_push(x); // a linked box may hold an out-of-range value: correct it
         return;
+    }
 
     if(x->sel_keep_mode == SEL_KEEP_LENGTH){
         double length = x->ms_list.sel_end - x->ms_list.sel_start;
@@ -1055,8 +1175,13 @@ void ll_mcwaveform_selstart(t_ll_mcwaveform *x, double f){
         Set the selection end time in ms.
 */
 void ll_mcwaveform_selend(t_ll_mcwaveform *x, double f){
-    if(f == x->ms_list.sel_end)
+    double lo, hi;
+    ll_mcwaveform_sel_limits(x, 2, &lo, &hi);
+    f = fmax(lo, fmin(f, hi));
+    if(f == x->ms_list.sel_end){
+        ll_mcwaveform_sync_push(x);
         return;
+    }
 
     if(x->sel_keep_mode == SEL_KEEP_LENGTH){
         double length = x->ms_list.sel_end - x->ms_list.sel_start;
@@ -1074,9 +1199,37 @@ void ll_mcwaveform_selend(t_ll_mcwaveform *x, double f){
         Set the length, adjust the sel_start and sel_end.
 */
 void ll_mcwaveform_setlength(t_ll_mcwaveform *x, double f){
-    double length = f > 0. ? f : 0.;
+    double lo, hi;
+    ll_mcwaveform_sel_limits(x, 1, &lo, &hi);
+    double length = fmax(lo, fmin(f, hi));
     x->ms_list.sel_end = x->ms_list.sel_start + length;
     ll_mcwaveform_updatebounds(x, !x->set_only_mode);
+}
+
+/*
+    sel_limits
+        Allowed range (ms) for selection start (which=0), length (1) or end (2),
+        given the current selection, the selectkeep mode and the total length.
+        Used both to clamp incoming values and as min/max for linked number boxes.
+
+        selectkeep start/end:  start 0..end          end start..total
+        selectkeep length:     start 0..total-len    end len..total
+        length (both modes):   0..total-start
+*/
+void ll_mcwaveform_sel_limits(t_ll_mcwaveform *x, long which, double *lo, double *hi){
+    double total = fmax(0., x->l_length);
+    double s = fmax(0., fmin(x->ms_list.sel_start, total));
+    double e = fmax(s,  fmin(x->ms_list.sel_end,   total));
+    double len = e - s;
+    char keep_len = x->sel_keep_mode == SEL_KEEP_LENGTH;
+
+    switch (which) {
+        case 0:  *lo = 0.;                    *hi = keep_len ? total - len : e; break;
+        case 1:  *lo = 0.;                    *hi = total - s;                  break;
+        default: *lo = keep_len ? len : s;    *hi = total;                      break;
+    }
+    *lo = fmax(0., *lo);
+    *hi = fmax(*lo, *hi);
 }
 
 
@@ -1204,6 +1357,15 @@ t_max_err ll_mcwaveform_inv_sel_color_set(t_ll_mcwaveform *x, void *attr, long a
         Update object drawing, including the waveform
         In sf_mode, we set sf_read to re-read the audio file into the buffer on drawing
 */
+/*
+    reread [Max Message]
+        Redraw the waveform. Registered with no arguments, so it needs its own
+        function: calling reread() directly left should_output undefined.
+*/
+void ll_mcwaveform_reread_msg(t_ll_mcwaveform *x){
+    ll_mcwaveform_reread(x, 0);
+}
+
 void ll_mcwaveform_reread(t_ll_mcwaveform *x, char should_output){
     x->sf_read = 1;
     jbox_invalidate_layer((t_object *)x, NULL, x->wf_layer_name);
@@ -1225,9 +1387,10 @@ void ll_mcwaveform_updatebounds(t_ll_mcwaveform *x, char should_output){
     double minEndValue = 20 / x->l_srms;
     x->ms_list.length = fmax(minEndValue, fmin(x->ms_list.length, maxEndValue));
 
-    // Clamp sel_start and sel_end within the allowed range directly
-    x->ms_list.sel_start = fmax(0, x->ms_list.sel_start);
-    x->ms_list.sel_end = fmin(x->l_length, x->ms_list.sel_end);
+    // Selection: 0 <= sel_start <= sel_end <= l_length (so length is never negative either)
+    double total = fmax(0., x->l_length);
+    x->ms_list.sel_start = fmax(0., fmin(x->ms_list.sel_start, total));
+    x->ms_list.sel_end   = fmax(x->ms_list.sel_start, fmin(x->ms_list.sel_end, total));
     
     double tempArray[4] = {
         x->ms_list.start,
@@ -1241,7 +1404,10 @@ void ll_mcwaveform_updatebounds(t_ll_mcwaveform *x, char should_output){
     // Output mslist
     if(should_output)
         outlet_anything(x->ll_box.b_ob.o_outlet, gensym("mslist"), 4, myList);
-    
+
+    // Keep linked number boxes in step (always, even in setonly mode -- they are display, not output)
+    ll_mcwaveform_sync_push(x);
+
     jbox_redraw(&x->ll_box);
 }
 
@@ -1319,7 +1485,15 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
 
     double vzoom = x->vzoom;
 
-    long chns = x->chans == 0 ? x->l_chan : x->chans;
+    // chans / chanoffset are stored as requested; clamp to what is loaded here.
+    long chn_offset = x->chan_offset;
+    if (chn_offset > x->l_chan - 1) chn_offset = x->l_chan - 1;
+    if (chn_offset < 0) chn_offset = 0;
+    long avail = x->l_chan - chn_offset;
+    if (avail <= 0)
+        return; // nothing loaded
+    long chns = (x->chans == 0 || x->chans > avail) ? avail : x->chans;
+    if (chns > 30) chns = 30; // buf_arr holds 30 channels
     long chn_height = rect->height / chns;
 
     t_float *tab;
@@ -1352,7 +1526,7 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
                     maxf=0;
                     minf=0;
                     for (j=0;j<peek_amt;j++){
-                        samplef = tab[x->l_chan * j + k + x->chan_offset]; //peek the buffer
+                        samplef = tab[x->l_chan * j + k + chn_offset]; //peek the buffer
                         maxf = fmax(samplef,maxf); //find max
                         minf = fmin(samplef,minf); //find min
                         //if (i<4) post("sampl %f indx %d", samplef, x->l_chan * j + k + x->chan_offset);
@@ -1363,7 +1537,9 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
                     //post("maxf %f", maxf);
                     x->buf_arr[i][k] = maxf; //############## write into array
                     v_zeropos = (chn_height / 2 + k * chn_height);
-                    line_len = maxf * chn_height / 2 / vzoom;
+                    line_len = maxf * (chn_height / 2.) * vzoom;
+                    if (line_len >  chn_height / 2.) line_len =  chn_height / 2.; // stay inside this channel's lane
+                    if (line_len < -chn_height / 2.) line_len = -chn_height / 2.;
 
                     if (peek_amt > 10){ //draw up and down
                         jgraphics_move_to(g, i, v_zeropos + line_len);
@@ -1389,12 +1565,14 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
                     xarr = (int)round(i * stepsize + dispstart_ms);
 
                     if (xarr >= 0 && xarr <= rect->width)
-                        maxf = x->buf_arr[xarr][k + x->chan_offset];
+                        maxf = x->buf_arr[xarr][k];
                     else
                         maxf = 0;
 
                     v_zeropos = (chn_height / 2) + (k * chn_height);
-                    line_len = (maxf * vzoom) * (chn_height / 2) / vzoom;
+                    line_len = maxf * (chn_height / 2.) * vzoom;
+                    if (line_len >  chn_height / 2.) line_len =  chn_height / 2.; // stay inside this channel's lane
+                    if (line_len < -chn_height / 2.) line_len = -chn_height / 2.;
 
                     if (peek_amt > 10){ //draw up and down
                         jgraphics_move_to(g, i, v_zeropos + line_len);
@@ -1422,7 +1600,7 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
                 minf = 0;
     
                 for (j=0; j<peek_amt; j++){
-                    samplef = tab[x->l_chan * ((int)roundl(i * stepsize + ro) + j) + k + x->chan_offset];
+                    samplef = tab[x->l_chan * ((int)roundl(i * stepsize + ro) + j) + k + chn_offset];
                     maxf = fmax(samplef, maxf);
                     minf = fmin(samplef, minf);
                 }
@@ -1431,7 +1609,9 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
                     maxf = minf;
     
                 v_zeropos = chn_height / 2 + k * chn_height;
-                line_len = maxf * chn_height / 2 / vzoom;
+                line_len = maxf * (chn_height / 2.) * vzoom;
+                if (line_len >  chn_height / 2.) line_len =  chn_height / 2.; // stay inside this channel's lane
+                if (line_len < -chn_height / 2.) line_len = -chn_height / 2.;
                 if (peek_amt > 10){ //draw up and down
                     jgraphics_move_to(g, i, v_zeropos + line_len);
                     jgraphics_line_to(g, i, v_zeropos - line_len);
@@ -1451,7 +1631,275 @@ void ll_mcwaveform_paint_wf(t_ll_mcwaveform *x, t_jgraphics *g, t_rect *rect) {
 
 
 /* *************************************************************************************************
-    
+
+    UI Sync
+        Link up to six number boxes (ll.number, by scripting name / varname) to the selection.
+        ms slots:        start_ms_ui,  length_ms_ui,  end_ms_ui
+        relative slots:  start_rel_ui, length_rel_ui, end_rel_ui   (0..1 of total length)
+
+        Works with ll.number and with Max's number / flonum boxes.
+
+        mcwaveform -> number : "set <value>" (no output from the number), plus min/max
+                               (ll.number) or minimum/maximum (number, flonum) from the
+                               current selection, and slidermin/slidermax (ll.number only)
+                               from the loaded buffer/file length. Integer number boxes
+                               get whole numbers.
+        number -> mcwaveform : we attach to the number box and listen for its "modified"
+                               notification, then read it with getvalueof.
+
+        Names are looked up in the same patcher as this object (not in subpatchers).
+
+************************************************************************************************ */
+
+static t_object *ll_mcwaveform_sync_findbox(t_ll_mcwaveform *x, t_symbol *name, t_object **outbox){
+    t_object *patcher = NULL;
+    t_object *box;
+
+    if (outbox) *outbox = NULL;
+    if (!name || name == gensym(""))
+        return NULL;
+    if (object_obex_lookup(x, gensym("#P"), &patcher) || !patcher)
+        return NULL;
+
+    for (box = jpatcher_get_firstobject(patcher); box; box = jbox_get_nextobject(box)) {
+        if (jbox_get_varname(box) == name) {
+            t_object *obj = jbox_get_object(box);
+            if (obj == (t_object *)x)
+                return NULL;
+            if (outbox) *outbox = box;
+            return obj;
+        }
+    }
+    return NULL;
+}
+
+void ll_mcwaveform_sync_detach_all(t_ll_mcwaveform *x){
+    for (long i = 0; i < SYNC_COUNT; i++) {
+        if (x->sync_obj[i]) {
+            object_detach_byptr(x, x->sync_obj[i]);
+            x->sync_obj[i] = NULL;
+        }
+    }
+}
+
+// Return the first of two attribute names the object actually has, or NULL.
+static t_symbol *ll_mcwaveform_sync_pickattr(t_object *o, const char *a, const char *b){
+    if (object_attr_get(o, gensym(a))) return gensym(a);
+    if (b && object_attr_get(o, gensym(b))) return gensym(b);
+    return NULL;
+}
+
+/*
+    sync_resolve_all (qelem)
+        Look up every sync_* name. Deferred so that, while a patcher loads,
+        the boxes we point at exist before we look for them.
+*/
+void ll_mcwaveform_sync_resolve_all(t_ll_mcwaveform *x){
+    ll_mcwaveform_sync_detach_all(x);
+
+    for (long i = 0; i < SYNC_COUNT; i++) {
+        t_object *box = NULL;
+        t_object *obj = ll_mcwaveform_sync_findbox(x, x->sync_name[i], &box);
+        x->sync_last[i] = NAN;
+        x->sync_min_last[i] = NAN;
+        x->sync_max_last[i] = NAN;
+        x->sync_minattr[i] = NULL;
+        x->sync_maxattr[i] = NULL;
+        x->sync_slider[i] = 0;
+        x->sync_isint[i] = 0;
+        if (!obj)
+            continue;
+
+        // What kind of box is it? ll.number uses min/max (+ slider range),
+        // Max's number / flonum use minimum/maximum.
+        x->sync_minattr[i] = ll_mcwaveform_sync_pickattr(obj, "min", "minimum");
+        x->sync_maxattr[i] = ll_mcwaveform_sync_pickattr(obj, "max", "maximum");
+        x->sync_slider[i]  = object_attr_get(obj, gensym("slidermax")) != NULL;
+        // number and flonum can report the same class/maxclass, so ask for the value:
+        // an integer box hands back an int atom, a flonum a float.
+        x->sync_isint[i] = 0;
+        {
+            long vac = 0;
+            t_atom *vav = NULL;
+            if (!object_getvalueof(obj, &vac, &vav) && vac && vav)
+                x->sync_isint[i] = atom_gettype(vav) == A_LONG;
+            if (vav) sysmem_freeptr(vav);
+        }
+        if (x->sync_isint[i] && i >= SYNC_START_REL)
+            object_warn((t_object *)x, "%s: '%s' is an integer number box, 0..1 values will show as 0 or 1 (use a flonum)",
+                        s_sync_attrnames[i], x->sync_name[i]->s_name);
+
+        // Same box named in two slots: attach once, keep both pointers.
+        char already = 0;
+        for (long j = 0; j < i; j++)
+            if (x->sync_obj[j] == obj) already = 1;
+        if (!already)
+            object_attach_byptr_register(x, obj, CLASS_BOX);
+
+        x->sync_obj[i] = obj;
+    }
+    x->sync_range_len = -1.; // force min/max push
+    ll_mcwaveform_sync_push(x);
+}
+
+/*
+    resync [Max Message] / loadbang
+        Look the names up again (e.g. after renaming or re-creating a linked box).
+*/
+void ll_mcwaveform_resync(t_ll_mcwaveform *x){
+    qelem_set(x->sync_qelem);
+}
+
+/*
+    sync_attr_set [Custom Attribute Accessor] -- shared by all six sync_* attributes
+*/
+t_max_err ll_mcwaveform_sync_attr_set(t_ll_mcwaveform *x, t_object *attr, long ac, t_atom *av){
+    t_symbol *attrname = (t_symbol *)object_method(attr, gensym("getname"));
+
+    for (long i = 0; i < SYNC_COUNT; i++) {
+        if (attrname == gensym(s_sync_attrnames[i])) {
+            x->sync_name[i] = (ac && av && atom_gettype(av) == A_SYM) ? atom_getsym(av) : gensym("");
+            break;
+        }
+    }
+    if (x->sync_qelem)
+        qelem_set(x->sync_qelem);
+    return MAX_ERR_NONE;
+}
+
+/*
+    sync_push
+        Send the current selection to every linked number box.
+        Called from updatebounds(), so every path that changes the selection lands here.
+*/
+void ll_mcwaveform_sync_push(t_ll_mcwaveform *x){
+    if (x->sync_busy)
+        return;
+
+    double ms[3] = {
+        x->ms_list.sel_start,
+        x->ms_list.sel_end - x->ms_list.sel_start,
+        x->ms_list.sel_end
+    };
+
+    char have_source = x->l_length > 0. && x->l_srms > 0.;
+    char range_changed = have_source && x->l_length != x->sync_range_len;
+    if (range_changed)
+        x->sync_range_len = x->l_length;
+
+    x->sync_busy = 1; // ignore the "modified" notifications our own "set" calls cause
+
+    for (long i = 0; i < SYNC_COUNT; i++) {
+        t_object *o = x->sync_obj[i];
+        if (!o)
+            continue;
+
+        char rel = i >= SYNC_START_REL;
+
+        if (!have_source)
+            continue; // no length yet: nothing meaningful to show or limit
+
+        double scale = rel ? 1. / x->l_length : 1.;
+
+        // Slider spans the whole file (fixed, so it doesn't jump under the mouse) ...
+        if (range_changed && x->sync_slider[i]) {
+            object_attr_setfloat(o, gensym("slidermin"), 0.);
+            object_attr_setfloat(o, gensym("slidermax"), x->l_length * scale);
+        }
+
+        // ... while min/max follow the other selection values.
+        double lo, hi;
+        ll_mcwaveform_sel_limits(x, i % 3, &lo, &hi);
+        lo *= scale;
+        hi *= scale;
+        if (x->sync_isint[i]) {
+            // Integer box: widen to whole numbers so it never clamps a valid rounded value.
+            lo = floor(lo);
+            hi = ceil(hi);
+        }
+        if (lo != x->sync_min_last[i] || hi != x->sync_max_last[i]) {
+            x->sync_min_last[i] = lo;
+            x->sync_max_last[i] = hi;
+            if (x->sync_minattr[i]) object_attr_setfloat(o, x->sync_minattr[i], lo);
+            if (x->sync_maxattr[i]) object_attr_setfloat(o, x->sync_maxattr[i], hi);
+            x->sync_last[i] = NAN; // the box may have clamped itself: resend the value
+        }
+
+        double v = rel ? ms[i % 3] / x->l_length : ms[i % 3];
+        if (x->sync_isint[i])
+            v = round(v);
+        if (v == x->sync_last[i])
+            continue;
+        x->sync_last[i] = v;
+
+        t_atom a;
+        if (x->sync_isint[i]) atom_setlong(&a, (t_atom_long)v);
+        else                  atom_setfloat(&a, v);
+        object_method_typed(o, gensym("set"), 1, &a, NULL);
+    }
+
+    x->sync_busy = 0;
+}
+
+/*
+    sync_pull
+        Handle a notification from a linked number box.
+        Returns 1 if the sender was one of ours (handled), 0 otherwise.
+*/
+char ll_mcwaveform_sync_pull(t_ll_mcwaveform *x, t_object *sender, t_symbol *msg){
+    long i;
+    char found = 0;
+
+    // Box deleted: forget it in every slot that points at it.
+    if (msg == gensym("free")) {
+        for (i = 0; i < SYNC_COUNT; i++) {
+            if (sender && x->sync_obj[i] == sender) {
+                x->sync_obj[i] = NULL;
+                found = 1;
+            }
+        }
+        return found;
+    }
+
+    for (i = 0; i < SYNC_COUNT; i++)
+        if (sender && x->sync_obj[i] == sender) break;
+    if (i == SYNC_COUNT)
+        return 0;
+
+    if (msg != gensym("modified") || x->sync_busy)
+        return 1;
+
+    long ac = 0;
+    t_atom *av = NULL;
+    if (object_getvalueof(sender, &ac, &av) || !ac || !av) {
+        if (av) sysmem_freeptr(av);
+        return 1;
+    }
+    double v = atom_getfloat(av);
+    sysmem_freeptr(av);
+
+    if (v == x->sync_last[i])
+        return 1;
+    x->sync_last[i] = v;
+
+    if (i >= SYNC_START_REL) {
+        if (x->l_length <= 0.)
+            return 1;
+        v *= x->l_length; // 0..1 -> ms
+    }
+
+    // These all end in updatebounds(), which pushes the result back to the other boxes.
+    switch (i % 3) {
+        case 0: ll_mcwaveform_selstart(x, v);  break;
+        case 1: ll_mcwaveform_setlength(x, v); break;
+        case 2: ll_mcwaveform_selend(x, v);    break;
+    }
+    return 1;
+}
+
+
+/* *************************************************************************************************
+
     Mouse & Key Methods
         (mouseenter, mousedown, mousemove, mouseup, mousedrag)
 
