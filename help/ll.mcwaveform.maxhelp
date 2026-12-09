@@ -9,7 +9,7 @@
             "modernui": 1
         },
         "classnamespace": "box",
-        "rect": [ 440.0, 387.0, 958.0, 854.0 ],
+        "rect": [ 381.0, 118.0, 917.0, 857.0 ],
         "toolbarvisible": 0,
         "showrootpatcherontab": 0,
         "showontab": 0,
@@ -30,17 +30,18 @@
                             "modernui": 1
                         },
                         "classnamespace": "box",
-                        "rect": [ 0.0, 26.0, 958.0, 828.0 ],
+                        "rect": [ 381.0, 144.0, 917.0, 831.0 ],
                         "showontab": 1,
                         "boxes": [
                             {
                                 "box": {
-                                    "id": "obj-27",
-                                    "maxclass": "newobj",
+                                    "id": "obj-26",
+                                    "linecount": 2,
+                                    "maxclass": "comment",
                                     "numinlets": 1,
                                     "numoutlets": 0,
-                                    "patching_rect": [ 522.39, 397.19, 77.0, 22.0 ],
-                                    "text": "ll.fastforward"
+                                    "patching_rect": [ 146.0, 549.0, 299.0, 33.0 ],
+                                    "text": "if you're dynamically creating objects with javascript, you might want to resync with ll.mcwaveform"
                                 }
                             },
                             {
@@ -52,7 +53,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 27.5, 305.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 33.0, 186.0, 188.0, 22.0 ]
                                 }
                             },
                             {
@@ -64,7 +65,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 27.5, 281.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 33.0, 162.0, 188.0, 22.0 ]
                                 }
                             },
                             {
@@ -73,7 +74,7 @@
                                     "maxclass": "comment",
                                     "numinlets": 1,
                                     "numoutlets": 0,
-                                    "patching_rect": [ 768.0, 261.0, 150.0, 20.0 ],
+                                    "patching_rect": [ 324.0, 482.0, 150.0, 20.0 ],
                                     "text": "<< flonum too"
                                 }
                             },
@@ -84,7 +85,7 @@
                                     "numinlets": 2,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
-                                    "patching_rect": [ 502.0, 305.0, 44.0, 22.0 ],
+                                    "patching_rect": [ 94.0, 548.0, 44.0, 22.0 ],
                                     "text": "resync"
                                 }
                             },
@@ -94,7 +95,7 @@
                                     "maxclass": "comment",
                                     "numinlets": 1,
                                     "numoutlets": 0,
-                                    "patching_rect": [ 721.0, 85.0, 93.0, 20.0 ],
+                                    "patching_rect": [ 278.0, 307.5, 93.0, 20.0 ],
                                     "text": "milliseconds"
                                 }
                             },
@@ -107,7 +108,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 502.0, 259.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 94.0, 480.75, 171.0, 22.0 ]
                                 }
                             },
                             {
@@ -116,12 +117,12 @@
                                     "id": "obj-12",
                                     "maxclass": "flonum",
                                     "maximum": 1.0,
-                                    "minimum": 0.0,
+                                    "minimum": 0.7494407158836689,
                                     "numinlets": 1,
                                     "numoutlets": 2,
                                     "outlettype": [ "", "bang" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 716.0, 259.0, 50.0, 22.0 ],
+                                    "patching_rect": [ 272.0, 481.0, 50.0, 22.0 ],
                                     "varname": "end_rel"
                                 }
                             },
@@ -131,14 +132,14 @@
                                     "format": [ 1.2 ],
                                     "id": "obj-13",
                                     "label": [ "length_rel" ],
-                                    "max": 1.0,
+                                    "max": 0.2505592841163311,
                                     "maxclass": "ll.number",
                                     "min": 0.0,
                                     "numinlets": 1,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 716.0, 235.0, 118.0, 22.0 ],
+                                    "patching_rect": [ 272.0, 457.5, 446.0, 20.5 ],
                                     "slidermax": 1.0,
                                     "varname": "length_rel"
                                 }
@@ -152,7 +153,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 502.0, 235.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 94.0, 456.75, 171.0, 22.0 ]
                                 }
                             },
                             {
@@ -161,14 +162,14 @@
                                     "format": [ 1.2 ],
                                     "id": "obj-15",
                                     "label": [ "start_rel" ],
-                                    "max": 0.0,
+                                    "max": 0.8434004474272931,
                                     "maxclass": "ll.number",
                                     "min": 0.0,
                                     "numinlets": 1,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 716.0, 211.0, 118.0, 22.0 ],
+                                    "patching_rect": [ 272.0, 433.5, 446.0, 20.5 ],
                                     "slidermax": 1.0,
                                     "varname": "start_rel"
                                 }
@@ -179,7 +180,7 @@
                                     "maxclass": "comment",
                                     "numinlets": 1,
                                     "numoutlets": 0,
-                                    "patching_rect": [ 730.0, 189.0, 67.0, 20.0 ],
+                                    "patching_rect": [ 278.0, 411.5, 67.0, 20.0 ],
                                     "text": "relative "
                                 }
                             },
@@ -192,7 +193,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 502.0, 211.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 94.0, 432.75, 171.0, 22.0 ]
                                 }
                             },
                             {
@@ -204,23 +205,24 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 498.5, 155.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 90.0, 376.75, 171.0, 22.0 ]
                                 }
                             },
                             {
                                 "box": {
                                     "fontface": 0,
+                                    "format": [ 600000, 60000, ":", 10000, 1000, ":", 100, 10, 1 ],
                                     "id": "obj-8",
                                     "label": [ "end" ],
                                     "max": 3478.458049886621,
                                     "maxclass": "ll.number",
-                                    "min": 0.0,
+                                    "min": 2606.8980910783403,
                                     "mousefocus": 1,
                                     "numinlets": 1,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 713.0, 155.0, 118.0, 22.0 ],
+                                    "patching_rect": [ 269.0, 377.5, 446.0, 20.5 ],
                                     "slidermax": 3478.458049886621,
                                     "varname": "end"
                                 }
@@ -228,9 +230,10 @@
                             {
                                 "box": {
                                     "fontface": 0,
+                                    "format": [ 600000, 60000, ":", 10000, 1000, ":", 100, 10, 1 ],
                                     "id": "obj-7",
                                     "label": [ "length" ],
-                                    "max": 3478.458049886621,
+                                    "max": 871.559958808281,
                                     "maxclass": "ll.number",
                                     "min": 0.0,
                                     "mousefocus": 1,
@@ -238,7 +241,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 713.0, 131.0, 118.0, 22.0 ],
+                                    "patching_rect": [ 269.0, 353.5, 446.0, 20.5 ],
                                     "slidermax": 3478.458049886621,
                                     "varname": "length"
                                 }
@@ -252,15 +255,16 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 498.5, 131.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 90.0, 352.75, 171.0, 22.0 ]
                                 }
                             },
                             {
                                 "box": {
                                     "fontface": 0,
+                                    "format": [ 600000, 60000, ":", 10000, 1000, ":", 100, 10, 1 ],
                                     "id": "obj-4",
                                     "label": [ "start" ],
-                                    "max": 0.0,
+                                    "max": 2933.733075631446,
                                     "maxclass": "ll.number",
                                     "min": 0.0,
                                     "mousefocus": 1,
@@ -268,7 +272,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 713.0, 107.0, 118.0, 22.0 ],
+                                    "patching_rect": [ 269.0, 329.5, 446.0, 20.5 ],
                                     "slidermax": 3478.458049886621,
                                     "varname": "start"
                                 }
@@ -289,7 +293,7 @@
                                     "maxclass": "comment",
                                     "numinlets": 1,
                                     "numoutlets": 0,
-                                    "patching_rect": [ 498.5, 85.0, 204.0, 20.0 ],
+                                    "patching_rect": [ 88.0, 307.5, 175.0, 20.0 ],
                                     "text": "connected to named ui objects"
                                 }
                             },
@@ -302,7 +306,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "parameter_enable": 0,
-                                    "patching_rect": [ 498.5, 107.0, 204.0, 22.0 ]
+                                    "patching_rect": [ 90.0, 328.75, 171.0, 22.0 ]
                                 }
                             },
                             {
@@ -324,7 +328,7 @@
                                     "numinlets": 1,
                                     "numoutlets": 1,
                                     "outlettype": [ "bang" ],
-                                    "patching_rect": [ 27.5, 83.0, 62.0, 22.0 ],
+                                    "patching_rect": [ 308.0, 17.0, 62.0, 22.0 ],
                                     "text": "loadbang"
                                 }
                             },
@@ -336,7 +340,7 @@
                                     "numinlets": 2,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
-                                    "patching_rect": [ 27.5, 117.0, 43.0, 22.0 ],
+                                    "patching_rect": [ 308.0, 51.0, 43.0, 22.0 ],
                                     "text": "set so"
                                 }
                             },
@@ -353,7 +357,7 @@
                                     "numinlets": 1,
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
-                                    "patching_rect": [ 27.5, 83.0, 447.0, 176.0 ],
+                                    "patching_rect": [ 268.0, 117.0, 447.0, 176.0 ],
                                     "start_ms_ui": "start",
                                     "start_rel_ui": "start_rel",
                                     "varname": "mcwaveform"
@@ -460,7 +464,7 @@
                             "modernui": 1
                         },
                         "classnamespace": "box",
-                        "rect": [ 0.0, 26.0, 958.0, 828.0 ],
+                        "rect": [ 0.0, 26.0, 917.0, 831.0 ],
                         "showontab": 1,
                         "boxes": [
                             {
@@ -796,7 +800,7 @@
                             "modernui": 1
                         },
                         "classnamespace": "box",
-                        "rect": [ 0.0, 26.0, 958.0, 828.0 ],
+                        "rect": [ 0.0, 26.0, 917.0, 831.0 ],
                         "showontab": 1,
                         "boxes": [
                             {
@@ -1258,7 +1262,7 @@
                             "modernui": 1
                         },
                         "classnamespace": "box",
-                        "rect": [ 440.0, 413.0, 958.0, 828.0 ],
+                        "rect": [ 0.0, 26.0, 917.0, 831.0 ],
                         "showontab": 1,
                         "boxes": [
                             {
@@ -2291,7 +2295,7 @@
                             "modernui": 1
                         },
                         "classnamespace": "box",
-                        "rect": [ 0.0, 26.0, 958.0, 828.0 ],
+                        "rect": [ 0.0, 26.0, 917.0, 831.0 ],
                         "showontab": 1,
                         "boxes": [
                             {
@@ -2317,7 +2321,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "patching_rect": [ 536.5, 504.5, 243.0, 22.0 ],
-                                    "text": "0. inf 0. 0."
+                                    "text": "0. 4623.0839 0. 0."
                                 }
                             },
                             {
@@ -2427,7 +2431,7 @@
                                     "numoutlets": 1,
                                     "outlettype": [ "" ],
                                     "patching_rect": [ 284.6666666666667, 504.5, 243.0, 62.0 ],
-                                    "text": "\"Macintosh HD:/Applications/Max.app/Contents/Resources/C74/media/msp/anton.aif\" 2 44100 2316.795455"
+                                    "text": "\"Macintosh HD:/Applications/Max.app/Contents/Resources/C74/media/msp/anton.aif\" 2 44100. 4623.0839"
                                 }
                             },
                             {
